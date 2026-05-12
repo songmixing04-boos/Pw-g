@@ -1,16 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Arial&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
 
 *, *::before, *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: Arial, sans-serif;
+  font-family: 'Poppins', sans-serif;
 }
 
 body {
   overflow: hidden;
-  background: #050816;
+  background: black;
   color: white;
+  height: 100vh;
+  cursor: none;
 }
 
 /* ── Root ───────────────────────────────────────────────── */
@@ -21,164 +23,187 @@ body {
   overflow: hidden;
 }
 
-/* ── Pages ──────────────────────────────────────────────── */
-.page {
-  position: absolute;
+/* ── Loader ─────────────────────────────────────────────── */
+.loader {
+  position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  height: 100vh;
+  height: 100%;
+  background: black;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 99999;
+  font-size: 2rem;
+  color: cyan;
+  animation: fadeOut 2s forwards;
+  animation-delay: 2s;
+}
+
+@keyframes fadeOut {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
+/* ── Matrix canvas ──────────────────────────────────────── */
+.matrix-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+
+/* ── Custom cursor ──────────────────────────────────────── */
+.cursor {
+  position: fixed;
+  width: 20px;
+  height: 20px;
+  border: 2px solid cyan;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 20px cyan;
+  z-index: 9999;
+  transition: 0.05s;
+}
+
+.glow-cursor {
+  position: fixed;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(0,255,255,0.25), transparent 70%);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+}
+
+/* ── Pages ──────────────────────────────────────────────── */
+.page {
+  position: absolute;
+  width: 100%;
+  height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  overflow: hidden;
-  transition: transform 1s ease;
+  text-align: center;
+  padding: 20px;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
 }
 
-.page1 {
-  background: linear-gradient(135deg, #050816, #07192f, #000000);
-  z-index: 3;
-  transform: translateX(0%);
-}
-
-.page2 {
-  background: linear-gradient(135deg, #000000, #07192f, #050816);
-  z-index: 2;
-}
-
-/* Page transition states */
-.slide-left  { transform: translateX(-100%); }
-.slide-right { transform: translateX(100%); }
-.slide-in    { transform: translateX(0%); }
-
-/* ── Glow ───────────────────────────────────────────────── */
-.glow {
-  position: absolute;
-  width: 400px;
-  height: 400px;
-  background: #00ffd522;
-  border-radius: 50%;
-  filter: blur(120px);
-  animation: move 8s infinite alternate;
+.hidden {
+  opacity: 0;
   pointer-events: none;
+  transform: scale(1.2);
 }
 
-.glow1 { top: -120px;    left: -120px;  }
-.glow2 { bottom: -120px; right: -120px; }
-
-@keyframes move {
-  100% { transform: translate(60px, 60px); }
+/* ── Heading ────────────────────────────────────────────── */
+h1 {
+  font-size: 3rem;
+  text-shadow: 0 0 20px cyan;
+  animation: glowText 2s infinite alternate;
 }
 
-/* ── Text ───────────────────────────────────────────────── */
-.title {
-  font-size: 65px;
-  font-weight: bold;
-  color: #00ffd5;
-  text-align: center;
-  text-shadow: 0 0 25px #00ffd5;
-  margin-bottom: 15px;
-  position: relative;
-  z-index: 1;
+@keyframes glowText {
+  from { text-shadow: 0 0 10px cyan; }
+  to   { text-shadow: 0 0 30px cyan, 0 0 60px cyan; }
 }
 
-.subtitle {
-  font-size: 28px;
-  margin-bottom: 25px;
-  text-align: center;
-  position: relative;
-  z-index: 1;
-}
-
-.telegram {
-  font-size: 22px;
-  color: #00aaff;
-  margin-bottom: 35px;
-  text-align: center;
-  line-height: 1.6;
-  position: relative;
-  z-index: 1;
-}
-
-.desc {
-  font-size: 18px;
-  color: #ccc;
+p {
+  margin-top: 15px;
+  font-size: 1.1rem;
   max-width: 700px;
-  text-align: center;
-  padding: 0 20px;
-  margin-bottom: 40px;
-  line-height: 1.7;
-  position: relative;
-  z-index: 1;
+  line-height: 1.8;
+  color: #ddd;
 }
 
-/* ── Button ─────────────────────────────────────────────── */
-.enter-btn {
-  padding: 18px 45px;
-  border: none;
-  border-radius: 18px;
-  background: linear-gradient(45deg, #00ffd5, #00aaff);
+/* ── Neon button ────────────────────────────────────────── */
+.neon-btn {
+  margin-top: 30px;
+  padding: 15px 40px;
+  border-radius: 50px;
   font-size: 18px;
   font-weight: bold;
-  cursor: pointer;
-  transition: 0.3s;
-  position: relative;
-  z-index: 1;
+  background: transparent;
+  color: white;
+  border: 2px solid cyan;
+  cursor: none;
+  transition: 0.4s;
+  box-shadow: 0 0 20px cyan;
 }
 
-.enter-btn:hover {
-  transform: scale(1.08);
-  box-shadow: 0 0 25px #00ffd5;
+.neon-btn:hover {
+  background: cyan;
+  color: black;
+  transform: scale(1.1);
 }
 
-/* ── Spinner ─────────────────────────────────────────────── */
-.loader {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 8px solid rgba(255, 255, 255, 0.1);
-  border-top: 8px solid #00ffd5;
-  animation: spin 1s linear infinite;
-  margin-bottom: 30px;
-  position: relative;
-  z-index: 1;
-}
-
-@keyframes spin {
-  100% { transform: rotate(360deg); }
-}
-
-.loading {
-  font-size: 45px;
-  color: #00ffd5;
-  margin-bottom: 15px;
-  position: relative;
-  z-index: 1;
-}
-
-.loading-sub {
+/* ── Telegram link ──────────────────────────────────────── */
+.telegram-link {
+  margin-top: 20px;
   font-size: 18px;
-  color: #ccc;
-  position: relative;
-  z-index: 1;
+  color: cyan;
+  text-decoration: none;
 }
 
-/* ── iframe ─────────────────────────────────────────────── */
-.main-site {
+.telegram-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Floating icons ─────────────────────────────────────── */
+.icon {
   position: absolute;
-  top: 0;
-  left: 0;
+  font-size: 30px;
+  animation: floatIcon 6s infinite ease-in-out;
+}
+
+@keyframes floatIcon {
+  0%   { transform: translateY(0px); }
+  50%  { transform: translateY(-20px); }
+  100% { transform: translateY(0px); }
+}
+
+/* ── Typing animation ───────────────────────────────────── */
+.typing-text {
+  border-right: 3px solid cyan;
+  white-space: nowrap;
+  overflow: hidden;
+  animation: typing 4s steps(30) both, blink 0.7s infinite;
+  max-width: 100%;
+}
+
+@keyframes typing {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+@keyframes blink {
+  50% { border-color: transparent; }
+}
+
+/* ── Access Granted screen ──────────────────────────────── */
+.access-screen {
   width: 100%;
   height: 100vh;
-  border: none;
-  z-index: 10;
+  background: black;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  color: cyan;
+  font-family: 'Poppins', sans-serif;
+  font-size: 2rem;
+  text-align: center;
+  animation: glowText 2s infinite alternate;
 }
 
 /* ── Mobile ─────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .title    { font-size: 42px; }
-  .subtitle { font-size: 22px; }
-  .telegram { font-size: 18px; }
-  .loading  { font-size: 32px; }
+  h1           { font-size: 2rem; }
+  .typing-text { font-size: 1.6rem; }
+  p            { font-size: 0.95rem; }
 }
