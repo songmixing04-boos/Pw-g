@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PW Helper By Ankit</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+overflow:hidden;
+background:#050816;
+color:white;
+}
+
+/* Common Page Style */
+
+.page{
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+transition:1s;
+overflow:hidden;
+}
+
+/* PAGE 1 */
+
+#page1{
+background:linear-gradient(135deg,#050816,#07192f,#000000);
+z-index:3;
+}
+
+/* PAGE 2 */
+
+#page2{
+background:linear-gradient(135deg,#000000,#07192f,#050816);
+transform:translateX(100%);
+z-index:2;
+}
+
+/* Glow */
+
+.glow{
+position:absolute;
+width:400px;
+height:400px;
+background:#00ffd522;
+border-radius:50%;
+filter:blur(120px);
+animation:move 8s infinite alternate;
+}
+
+.glow1{
+top:-120px;
+left:-120px;
+}
+
+.glow2{
+bottom:-120px;
+right:-120px;
+}
+
+@keyframes move{
+100%{
+transform:translate(60px,60px);
+}
+}
+
+/* Text */
+
+.title{
+font-size:65px;
+font-weight:bold;
+color:#00ffd5;
+text-align:center;
+text-shadow:0 0 25px #00ffd5;
+margin-bottom:15px;
+}
+
+.subtitle{
+font-size:28px;
+margin-bottom:25px;
+text-align:center;
+}
+
+.telegram{
+font-size:22px;
+color:#00aaff;
+margin-bottom:35px;
+text-align:center;
+}
+
+.desc{
+font-size:18px;
+color:#ccc;
+max-width:700px;
+text-align:center;
+padding:0 20px;
+margin-bottom:40px;
+line-height:1.7;
+}
+
+/* Button */
+
+.enter-btn{
+padding:18px 45px;
+border:none;
+border-radius:18px;
+background:linear-gradient(45deg,#00ffd5,#00aaff);
+font-size:18px;
+font-weight:bold;
+cursor:pointer;
+transition:0.3s;
+}
+
+.enter-btn:hover{
+transform:scale(1.08);
+box-shadow:0 0 25px #00ffd5;
+}
+
+/* Loader */
+
+.loader{
+width:120px;
+height:120px;
+border-radius:50%;
+border:8px solid rgba(255,255,255,0.1);
+border-top:8px solid #00ffd5;
+animation:spin 1s linear infinite;
+margin-bottom:30px;
+}
+
+@keyframes spin{
+100%{
+transform:rotate(360deg);
+}
+}
+
+.loading{
+font-size:45px;
+color:#00ffd5;
+margin-bottom:15px;
+}
+
+.loading-sub{
+font-size:18px;
+color:#ccc;
+}
+
+/* iframe */
+
+iframe{
+width:100%;
+height:100vh;
+border:none;
+display:none;
+}
+
+/* Mobile */
+
+@media(max-width:768px){
+
+.title{
+font-size:42px;
+}
+
+.subtitle{
+font-size:22px;
+}
+
+.telegram{
+font-size:18px;
+}
+
+.loading{
+font-size:32px;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- PAGE 1 -->
+
+<div class="page" id="page1">
+
+<div class="glow glow1"></div>
+
+<h1 class="title">
+PW Helper By Ankit
+</h1>
+
+<h2 class="subtitle">
+(The Indian Institute)
+</h2>
+
+<div class="telegram">
+Telegram Bot:<br>
+@The_indian_institute_support_bot
+</div>
+
+<p class="desc">
+Premium futuristic animated study dashboard with hacker style UI,
+AI system, Telegram support and modern app design.
+</p>
+
+<button class="enter-btn" onclick="goToPage2()">
+ENTER WEBSITE
+</button>
+
+</div>
+
+<!-- PAGE 2 -->
+
+<div class="page" id="page2">
+
+<div class="glow glow2"></div>
+
+<div class="loader"></div>
+
+<h1 class="loading">
+Connecting...
+</h1>
+
+<p class="loading-sub">
+Opening Premium Study Dashboard
+</p>
+
+</div>
+
+<!-- PW WEBSITE -->
+
+<iframe id="mainSite"
+src="https://pwthor.live/study">
+</iframe>
+
+<script>
+
+function goToPage2(){
+
+document.getElementById("page1").style.transform="translateX(-100%)";
+
+document.getElementById("page2").style.transform="translateX(0%)";
+
+setTimeout(()=>{
+
+document.getElementById("page2").style.transform="translateX(-100%)";
+
+document.getElementById("mainSite").style.display="block";
+
+},3000);
+
+}
+
+</script>
+
+</body>
+</html>
