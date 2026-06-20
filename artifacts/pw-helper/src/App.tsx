@@ -1,168 +1,190 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-type Stage = "page1" | "page2" | "access" | "site";
+const courses = [
+  { id: 1, tag: "Class 11-12", title: "Lakshya JEE 2026", subject: "Physics, Chemistry, Maths", lectures: 420, tests: 180, color: "#ff6b2b" },
+  { id: 2, tag: "Class 11-12", title: "Lakshya NEET 2026", subject: "Physics, Chemistry, Biology", lectures: 390, tests: 160, color: "#e63946" },
+  { id: 3, tag: "Class 10", title: "Vidyapeeth Class 10", subject: "All Subjects", lectures: 310, tests: 140, color: "#2b6cb0" },
+  { id: 4, tag: "Class 9", title: "Vidyapeeth Class 9", subject: "All Subjects", lectures: 280, tests: 120, color: "#276749" },
+  { id: 5, tag: "Foundation", title: "Arjuna JEE Foundation", subject: "Physics, Chemistry, Maths", lectures: 240, tests: 100, color: "#6b46c1" },
+  { id: 6, tag: "Foundation", title: "Arjuna NEET Foundation", subject: "Physics, Chemistry, Biology", lectures: 230, tests: 95, color: "#c05621" },
+];
+
+const subjects = [
+  { icon: "⚛️", name: "Physics" },
+  { icon: "🧪", name: "Chemistry" },
+  { icon: "📐", name: "Maths" },
+  { icon: "🌿", name: "Biology" },
+  { icon: "📖", name: "English" },
+  { icon: "🗺️", name: "SST" },
+];
 
 export default function App() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const glowRef = useRef<HTMLDivElement>(null);
-  const [stage, setStage] = useState<Stage>("page1");
-  const [page2Visible, setPage2Visible] = useState(false);
-  const [loaderVisible, setLoaderVisible] = useState(true);
+  const [activeTab, setActiveTab] = useState("JEE");
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  /* ── Matrix rain ─────────────────────────────────────── */
-  useEffect(() => {
-    const canvas = canvasRef.current!;
-    const ctx = canvas.getContext("2d")!;
+  const filtered = courses.filter(c =>
+    activeTab === "All" ? true : c.title.toUpperCase().includes(activeTab)
+  );
 
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const letters = "01ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-    const fontSize = 14;
-    let drops: number[] = [];
-
-    const init = () => {
-      const columns = Math.floor(canvas.width / fontSize);
-      drops = Array.from({ length: columns }, () => 1);
-    };
-    init();
-    window.addEventListener("resize", init);
-
-    const draw = () => {
-      ctx.fillStyle = "rgba(0,0,0,0.05)";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#0ff";
-      ctx.font = `${fontSize}px monospace`;
-      drops.forEach((y, i) => {
-        const text = letters[Math.floor(Math.random() * letters.length)];
-        ctx.fillText(text, i * fontSize, y * fontSize);
-        if (y * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
-      });
-    };
-
-    const interval = setInterval(draw, 35);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("resize", init);
-    };
-  }, []);
-
-  /* ── Custom cursor ───────────────────────────────────── */
-  useEffect(() => {
-    const move = (e: MouseEvent) => {
-      if (cursorRef.current) {
-        cursorRef.current.style.left = e.clientX + "px";
-        cursorRef.current.style.top = e.clientY + "px";
-      }
-      if (glowRef.current) {
-        glowRef.current.style.left = e.clientX + "px";
-        glowRef.current.style.top = e.clientY + "px";
-      }
-    };
-    document.addEventListener("mousemove", move);
-    return () => document.removeEventListener("mousemove", move);
-  }, []);
-
-  /* ── Loader fade-out ─────────────────────────────────── */
-  useEffect(() => {
-    const t = setTimeout(() => setLoaderVisible(false), 4000);
-    return () => clearTimeout(t);
-  }, []);
-
-  /* ── Sounds ──────────────────────────────────────────── */
-  function playClick() {
-    const audio = new Audio(
-      "https://www.soundjay.com/buttons/sounds/button-16.mp3"
-    );
-    audio.play().catch(() => {});
-  }
-
-  /* ── Page 1 → Page 2 ─────────────────────────────────── */
-  function nextPage() {
-    playClick();
-    setStage("page2");
-    setTimeout(() => setPage2Visible(true), 600);
-  }
-
-  /* ── Math challenge → redirect ───────────────────────── */
-  function startStudy() {
-    playClick();
-    const answer = window.prompt("Solve this math:\n\n12 + 8 × 2 = ?");
-    if (answer === "28") {
-      setStage("access");
-      setTimeout(() => {
-        window.location.href = "https://pwthor.live/study";
-      }, 2500);
-    } else {
-      window.alert("Wrong Answer");
-    }
-  }
-
-  /* ── Access Granted screen ───────────────────────────── */
-  if (stage === "access") {
-    return (
-      <div className="access-screen">
-        Access Granted...
-        <br /><br />
-        Opening Study Portal 🚀
-      </div>
-    );
+  function handleStart() {
+    window.location.href = "https://pwthor.live/study";
   }
 
   return (
-    <div className="root">
-      {/* Loader */}
-      {loaderVisible && (
-        <div className="loader">
-          Loading Premium Experience...
+    <div className="pw-root">
+      {/* ── Navbar ─────────────────────────────────── */}
+      <nav className="navbar">
+        <div className="nav-inner">
+          <div className="nav-left">
+            <div className="pw-logo">
+              <span className="logo-pw">PW</span>
+              <span className="logo-helper">Helper</span>
+            </div>
+          </div>
+
+          <ul className={`nav-links${menuOpen ? " open" : ""}`}>
+            <li><a href="#home" onClick={() => setMenuOpen(false)}>Home</a></li>
+            <li><a href="#courses" onClick={() => setMenuOpen(false)}>Courses</a></li>
+            <li><a href="#subjects" onClick={() => setMenuOpen(false)}>Subjects</a></li>
+            <li><a href="#about" onClick={() => setMenuOpen(false)}>About</a></li>
+          </ul>
+
+          <div className="nav-right">
+            <button className="btn-login" onClick={handleStart}>
+              Study Now
+            </button>
+            <button className="hamburger" onClick={() => setMenuOpen(o => !o)}>
+              <span /><span /><span />
+            </button>
+          </div>
         </div>
-      )}
+      </nav>
 
-      {/* Matrix canvas */}
-      <canvas ref={canvasRef} className="matrix-canvas" />
+      {/* ── Hero ───────────────────────────────────── */}
+      <section className="hero" id="home">
+        <div className="hero-content">
+          <span className="hero-badge">🎓 India's Best Study Portal</span>
+          <h1 className="hero-title">
+            Study Smart with<br />
+            <span className="orange">PW Helper</span>
+          </h1>
+          <p className="hero-sub">
+            by <strong>Ankit</strong> · The Indian Institute &nbsp;·&nbsp;
+            Premium courses, live tests, and expert teachers — all in one place.
+          </p>
+          <div className="hero-btns">
+            <button className="btn-primary" onClick={handleStart}>
+              Start Learning →
+            </button>
+            <a
+              className="btn-ghost"
+              href="https://t.me/The_indian_institute_support_bot"
+              target="_blank"
+              rel="noreferrer"
+            >
+              📲 Telegram Support
+            </a>
+          </div>
+          <div className="hero-stats">
+            <div className="stat"><strong>10L+</strong><span>Students</span></div>
+            <div className="stat-divider" />
+            <div className="stat"><strong>500+</strong><span>Lectures</span></div>
+            <div className="stat-divider" />
+            <div className="stat"><strong>200+</strong><span>Tests</span></div>
+          </div>
+        </div>
+        <div className="hero-img-wrap">
+          <div className="hero-blob" />
+          <div className="hero-card-float">
+            <div className="float-item">📚 Live Classes</div>
+            <div className="float-item">✅ Mock Tests</div>
+            <div className="float-item">🏆 Top Results</div>
+            <div className="float-item">🤖 AI Doubt Clear</div>
+          </div>
+        </div>
+      </section>
 
-      {/* Custom cursor */}
-      <div className="cursor" ref={cursorRef} />
-      <div className="glow-cursor" ref={glowRef} />
+      {/* ── Subjects bar ───────────────────────────── */}
+      <section className="subjects-bar" id="subjects">
+        <div className="section-inner">
+          <h2 className="section-title">Explore <span className="orange">Subjects</span></h2>
+          <div className="subjects-grid">
+            {subjects.map(s => (
+              <div className="subject-chip" key={s.name}>
+                <span className="sub-icon">{s.icon}</span>
+                <span>{s.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      {/* PAGE 1 */}
-      <div className={`page${stage !== "page1" ? " hidden" : ""}`} id="page1">
-        <div className="icon" style={{ top: "10%", left: "10%" }}>⚡</div>
-        <div className="icon" style={{ top: "20%", right: "10%" }}>🔥</div>
-        <div className="icon" style={{ bottom: "20%", left: "15%" }}>🚀</div>
-        <div className="icon" style={{ bottom: "10%", right: "15%" }}>💎</div>
+      {/* ── Courses ────────────────────────────────── */}
+      <section className="courses-section" id="courses">
+        <div className="section-inner">
+          <h2 className="section-title">Our <span className="orange">Courses</span></h2>
+          <div className="tab-row">
+            {["JEE", "NEET", "All"].map(t => (
+              <button
+                key={t}
+                className={`tab-btn${activeTab === t ? " active" : ""}`}
+                onClick={() => setActiveTab(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="courses-grid">
+            {filtered.map(c => (
+              <div className="course-card" key={c.id}>
+                <div className="course-color-bar" style={{ background: c.color }} />
+                <div className="course-body">
+                  <span className="course-tag">{c.tag}</span>
+                  <h3 className="course-name">{c.title}</h3>
+                  <p className="course-sub">{c.subject}</p>
+                  <div className="course-meta">
+                    <span>🎬 {c.lectures} Lectures</span>
+                    <span>📝 {c.tests} Tests</span>
+                  </div>
+                  <button className="btn-enroll" onClick={handleStart}>
+                    Explore →
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-        <h1 className="typing-text">PW Support By Ankit</h1>
-        <p>Welcome To The Indian Institute Premium Study Portal</p>
-        <button className="neon-btn" onClick={nextPage}>Enter</button>
-      </div>
+      {/* ── CTA Banner ─────────────────────────────── */}
+      <section className="cta-banner" id="about">
+        <div className="cta-inner">
+          <h2>Ready to ace your exams? 🚀</h2>
+          <p>Join thousands of students already studying on PW Helper by Ankit.</p>
+          <button className="btn-primary" onClick={handleStart}>
+            Go to Study Portal
+          </button>
+        </div>
+      </section>
 
-      {/* PAGE 2 */}
-      <div className={`page${!page2Visible ? " hidden" : ""}`} id="page2">
-        <h1>PW Helper</h1>
-        <p>
-          Easy &amp; Medium Math Unlock System<br />
-          Premium Animated Experience<br />
-          Study Portal Access<br />
-          Smooth Effects + Matrix Design
-        </p>
-        <a
-          className="telegram-link"
-          href="https://t.me/The_indian_institute_support_bot"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Telegram Support Bot
-        </a>
-        <button className="neon-btn" onClick={startStudy}>Start Study</button>
-      </div>
+      {/* ── Footer ─────────────────────────────────── */}
+      <footer className="footer">
+        <div className="footer-inner">
+          <div className="pw-logo">
+            <span className="logo-pw">PW</span>
+            <span className="logo-helper">Helper</span>
+          </div>
+          <p className="footer-copy">Made with ❤️ by Ankit · The Indian Institute</p>
+          <a
+            className="footer-tg"
+            href="https://t.me/The_indian_institute_support_bot"
+            target="_blank"
+            rel="noreferrer"
+          >
+            @The_indian_institute_support_bot
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }
