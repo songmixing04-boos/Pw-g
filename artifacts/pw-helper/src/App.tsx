@@ -1,28 +1,27 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { batches } from "./batches";
+
+const TAGS = ["All", "NEET", "JEE", "Foundation", "Class 9-10", "Other"];
+
+const TAG_COLORS: Record<string, string> = {
+  NEET: "#22c55e",
+  JEE: "#3b82f6",
+  Foundation: "#a855f7",
+  "Class 9-10": "#f59e0b",
+  Other: "#6b7280",
+};
 
 export default function App() {
-  const [entered, setEntered] = useState(false);
+  const [search, setSearch] = useState("");
+  const [activeTag, setActiveTag] = useState("All");
 
-  if (entered) {
-    return (
-      <div className="viewer-root">
-        <div className="viewer-bar">
-          <div className="pw-logo" onClick={() => setEntered(false)}>
-            <span className="logo-pw">PW</span>
-            <span className="logo-name">Study Network</span>
-          </div>
-          <span className="viewer-label">📚 All Batches — stream.testuk.org</span>
-          <button className="back-btn" onClick={() => setEntered(false)}>← Back</button>
-        </div>
-        <iframe
-          src="https://stream.testuk.org/"
-          title="PW Study Network Batches"
-          className="full-iframe"
-          allow="fullscreen"
-        />
-      </div>
-    );
-  }
+  const filtered = useMemo(() => {
+    return batches.filter((b) => {
+      const matchTag = activeTag === "All" || b.tag === activeTag;
+      const matchSearch = b.name.toLowerCase().includes(search.toLowerCase());
+      return matchTag && matchSearch;
+    });
+  }, [search, activeTag]);
 
   return (
     <div className="pw-root">
@@ -33,71 +32,83 @@ export default function App() {
             <span className="logo-pw">PW</span>
             <span className="logo-name">Study Network</span>
           </div>
-          <ul className="nav-links">
-            <li><a href="#home">Home</a></li>
-            <li><a href="#batches" onClick={() => setEntered(true)}>Batches</a></li>
-            <li><a href="https://t.me/The_indian_institute_support_bot" target="_blank" rel="noreferrer">Support</a></li>
-          </ul>
-          <button className="btn-login" onClick={() => setEntered(true)}>
-            Browse Batches
-          </button>
+          <span className="nav-count">{batches.length.toLocaleString()} Batches</span>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="hero" id="home">
-        <div className="hero-content">
-          <span className="hero-badge">🎓 India's Largest Study Network</span>
-          <h1 className="hero-title">
-            Welcome to<br />
-            <span className="white-accent">PW Study Network</span>
-          </h1>
-          <p className="hero-sub">
-            by <strong>Ankit</strong> · The Indian Institute &nbsp;·&nbsp;
-            85,000+ batches, premium content, and live classes — all in one place.
-          </p>
-          <div className="hero-btns">
-            <button className="btn-primary" onClick={() => setEntered(true)}>
-              Browse All Batches →
+      {/* Header */}
+      <div className="page-header">
+        <h1 className="page-title">All Batches</h1>
+        <p className="page-sub">by <strong>Ankit</strong> · The Indian Institute · Click any batch to open</p>
+
+        {/* Search */}
+        <div className="search-wrap">
+          <span className="search-icon">🔍</span>
+          <input
+            className="search-input"
+            type="text"
+            placeholder="Search batch name..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button className="search-clear" onClick={() => setSearch("")}>✕</button>
+          )}
+        </div>
+
+        {/* Tag filters */}
+        <div className="tag-row">
+          {TAGS.map((t) => (
+            <button
+              key={t}
+              className={`tag-btn${activeTag === t ? " active" : ""}`}
+              onClick={() => setActiveTag(t)}
+            >
+              {t}
             </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Results count */}
+      <div className="results-bar">
+        <span>{filtered.length} batch{filtered.length !== 1 ? "es" : ""} found</span>
+      </div>
+
+      {/* Grid */}
+      <div className="batches-grid">
+        {filtered.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-icon">📭</div>
+            <p>No batches found for "<strong>{search}</strong>"</p>
+          </div>
+        ) : (
+          filtered.map((b) => (
             <a
-              className="btn-ghost"
-              href="https://t.me/The_indian_institute_support_bot"
+              key={b.id}
+              href={b.url}
               target="_blank"
               rel="noreferrer"
+              className="batch-card"
             >
-              📲 Telegram Support
+              <div
+                className="batch-tag-dot"
+                style={{ background: TAG_COLORS[b.tag] || TAG_COLORS.Other }}
+              />
+              <div className="batch-info">
+                <span
+                  className="batch-tag-label"
+                  style={{ color: TAG_COLORS[b.tag] || TAG_COLORS.Other }}
+                >
+                  {b.tag}
+                </span>
+                <h3 className="batch-name">{b.name}</h3>
+              </div>
+              <span className="batch-arrow">→</span>
             </a>
-          </div>
-          <div className="hero-stats">
-            <div className="stat"><strong>85,000+</strong><span>Batches</span></div>
-            <div className="stat-divider" />
-            <div className="stat"><strong>10L+</strong><span>Students</span></div>
-            <div className="stat-divider" />
-            <div className="stat"><strong>Free</strong><span>Access</span></div>
-          </div>
-        </div>
-        <div className="hero-img-wrap">
-          <div className="hero-blob" />
-          <div className="hero-card-float">
-            <div className="float-item" onClick={() => setEntered(true)} style={{cursor:"pointer"}}>📚 Live Classes</div>
-            <div className="float-item" onClick={() => setEntered(true)} style={{cursor:"pointer"}}>✅ Mock Tests</div>
-            <div className="float-item" onClick={() => setEntered(true)} style={{cursor:"pointer"}}>🏆 85K+ Batches</div>
-            <div className="float-item" onClick={() => setEntered(true)} style={{cursor:"pointer"}}>🤖 AI Support</div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="cta-banner">
-        <div className="cta-inner">
-          <h2>85,000+ Batches — One Click Away 🚀</h2>
-          <p>All PW batches, courses, and study material in one place. Free access by Ankit.</p>
-          <button className="btn-primary cta-dark-btn" onClick={() => setEntered(true)}>
-            Open Batch Portal
-          </button>
-        </div>
-      </section>
+          ))
+        )}
+      </div>
 
       {/* Footer */}
       <footer className="footer">
