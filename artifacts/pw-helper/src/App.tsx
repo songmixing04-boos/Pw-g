@@ -182,10 +182,13 @@ export default function App() {
         </div>
         <div className="topbar-right">
           <span className="xp-badge">⭐ 0 XP</span>
-          <div className="avatar user-avatar" onClick={() => navigate("profile")}>
+          <div className="avatar user-avatar" onClick={() => navigate("profile")} title="My Profile">
             {user.photo
               ? <img src={user.photo} alt={user.name} className="avatar-img" />
-              : <span>{userInitials}</span>
+              : <>
+                  <span className="avatar-initials">{userInitials}</span>
+                  <div className="avatar-cam-hint">📷</div>
+                </>
             }
           </div>
         </div>
