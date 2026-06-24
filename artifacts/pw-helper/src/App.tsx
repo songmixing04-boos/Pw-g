@@ -4,21 +4,18 @@ import { batches, DEFAULT_ENROLLED } from "./batches";
 type Page = "study" | "batches" | "my-batches" | "join-telegram" | "donate" | "test-series" | "contact";
 
 const NAV_ITEMS: { page: Page; icon: string; label: string }[] = [
-  { page: "study",        icon: "📖", label: "Study" },
-  { page: "batches",      icon: "🖥️", label: "Batches" },
-  { page: "my-batches",   icon: "🎓", label: "My Batches" },
-  { page: "join-telegram",icon: "✈️", label: "Join Telegram" },
-  { page: "donate",       icon: "❤️", label: "Donate Batch" },
-  { page: "test-series",  icon: "📋", label: "Test Series" },
-  { page: "contact",      icon: "👤", label: "Contact Us" },
+  { page: "study",         icon: "📖", label: "Study" },
+  { page: "batches",       icon: "🖥️", label: "Batches" },
+  { page: "my-batches",    icon: "🎓", label: "My Batches" },
+  { page: "join-telegram", icon: "✈️", label: "Join Telegram" },
+  { page: "donate",        icon: "❤️", label: "Donate Batch" },
+  { page: "test-series",   icon: "📋", label: "Test Series" },
+  { page: "contact",       icon: "👤", label: "Contact Us" },
 ];
 
 const TAG_COLORS: Record<string, string> = {
-  NEET: "#16a34a",
-  JEE: "#2563eb",
-  Foundation: "#9333ea",
-  "Class 9-10": "#d97706",
-  Other: "#6b7280",
+  NEET: "#16a34a", JEE: "#2563eb", Foundation: "#9333ea",
+  "Class 9-10": "#d97706", Other: "#6b7280",
 };
 
 function todayStr() {
@@ -32,30 +29,72 @@ export default function App() {
   const [selectedBatch, setSelectedBatch] = useState(DEFAULT_ENROLLED[0]);
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("All");
+  const [viewerUrl, setViewerUrl] = useState<string | null>(null);
+  const [viewerName, setViewerName] = useState("");
+  const [blocked, setBlocked] = useState(false);
 
   const enrolledBatches = batches.filter(b => enrolled.includes(b.id));
   const selectedBatchObj = batches.find(b => b.id === selectedBatch) ?? enrolledBatches[0];
 
-  function navigate(p: Page) {
-    setPage(p);
-    setSidebarOpen(false);
-  }
+  function navigate(p: Page) { setPage(p); setSidebarOpen(false); }
 
   function toggleEnroll(id: string) {
-    setEnrolled(prev =>
-      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    setEnrolled(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  }
+
+  function openViewer(url: string, name: string) {
+    setBlocked(false);
+    setViewerName(name);
+    setViewerUrl(url);
+  }
+
+  function closeViewer() { setViewerUrl(null); setBlocked(false); }
+
+  const filteredBatches = batches.filter(b =>
+    (activeTag === "All" || b.tag === activeTag) &&
+    b.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  /* ── Iframe viewer (full screen) ───────────────────── */
+  if (viewerUrl) {
+    return (
+      <div className="viewer-shell">
+        <div className="viewer-bar">
+          <button className="vbar-back" onClick={closeViewer}>‹ Back</button>
+          <span className="vbar-title">{viewerName}</span>
+          <a href={viewerUrl} target="_blank" rel="noreferrer" className="vbar-ext">↗ Open</a>
+        </div>
+        {blocked ? (
+          <div className="blocked-screen">
+            <div className="blocked-icon">🚫</div>
+            <h3>Site blocked iframe loading</h3>
+            <p>stream.testuk.org ne apne server se iframe block kar rakha hai.<br/>New tab mein kholein:</p>
+            <a href={viewerUrl} target="_blank" rel="noreferrer" className="dark-btn">
+              Open in New Tab →
+            </a>
+            <button className="ghost-btn" onClick={closeViewer}>Go Back</button>
+          </div>
+        ) : (
+          <iframe
+            key={viewerUrl}
+            src={viewerUrl}
+            title={viewerName}
+            className="viewer-iframe"
+            onError={() => setBlocked(true)}
+            onLoad={(e) => {
+              try {
+                const doc = (e.target as HTMLIFrameElement).contentDocument;
+                if (!doc) setBlocked(true);
+              } catch { setBlocked(true); }
+            }}
+          />
+        )}
+      </div>
     );
   }
 
-  const filteredBatches = batches.filter(b => {
-    const matchTag = activeTag === "All" || b.tag === activeTag;
-    const matchSearch = b.name.toLowerCase().includes(search.toLowerCase());
-    return matchTag && matchSearch;
-  });
-
   return (
     <div className="app">
-      {/* Sidebar overlay */}
       {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}
@@ -105,30 +144,21 @@ export default function App() {
         </div>
       </header>
 
-      {/* Page content */}
       <main className="main-content">
 
-        {/* ── STUDY PAGE ──────────────────────────────── */}
+        {/* STUDY */}
         {page === "study" && (
           <div className="page-wrap">
-            {/* Batch selector */}
             <div className="card">
               <label className="field-label">Enrolled Batch</label>
-              <select
-                className="batch-select"
-                value={selectedBatch}
-                onChange={e => setSelectedBatch(e.target.value)}
-              >
+              <select className="batch-select" value={selectedBatch} onChange={e => setSelectedBatch(e.target.value)}>
                 {enrolledBatches.length === 0
                   ? <option value="">No batch enrolled</option>
-                  : enrolledBatches.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))
+                  : enrolledBatches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)
                 }
               </select>
             </div>
 
-            {/* Schedule date */}
             <div className="card">
               <div className="schedule-date-row">
                 <span className="sched-icon">📅</span>
@@ -139,61 +169,45 @@ export default function App() {
               </div>
             </div>
 
-            {/* Weekly Schedule */}
             <div className="card">
               <h3 className="section-heading">Weekly Schedule</h3>
-              {selectedBatchObj ? (
-                <div className="no-class-box">Classes not Scheduled yet</div>
-              ) : (
-                <div className="no-class-box">Enroll in a batch to see schedule</div>
+              <div className="no-class-box">
+                {selectedBatchObj ? "Classes not Scheduled yet" : "Enroll in a batch to see schedule"}
+              </div>
+              {selectedBatchObj && (
+                <button className="dark-btn" onClick={() => openViewer(selectedBatchObj.url, selectedBatchObj.name)}>
+                  View All Batches / Classes ▾
+                </button>
               )}
-              <button className="dark-btn" onClick={() => navigate("batches")}>
-                View All Batches / Classes ▾
-              </button>
             </div>
 
-            {/* Join Community */}
             <div className="card community-card">
               <div className="community-text">
                 <h3>Join Our Community 🚀</h3>
                 <p>Join our Telegram channel to receive the latest updates 📣 and batch information 📚</p>
               </div>
-              <a
-                href="https://t.me/+SvWSdC034SVkN2U1"
-                target="_blank"
-                rel="noreferrer"
-                className="dark-btn"
-              >
+              <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="dark-btn">
                 Join Telegram Channel ›
               </a>
             </div>
           </div>
         )}
 
-        {/* ── BATCHES PAGE ────────────────────────────── */}
+        {/* BATCHES */}
         {page === "batches" && (
           <div className="page-wrap">
             <h2 className="page-title">All Batches</h2>
-            <p className="page-sub">{batches.length} batches available · Click to open · Enroll to save</p>
+            <p className="page-sub">{batches.length} batches · Click Open to view inside app</p>
 
             <div className="search-wrap">
               <span className="search-icon">🔍</span>
-              <input
-                className="search-input"
-                placeholder="Search batch..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-              />
+              <input className="search-input" placeholder="Search batch..." value={search} onChange={e => setSearch(e.target.value)} />
               {search && <button className="search-clear" onClick={() => setSearch("")}>✕</button>}
             </div>
 
             <div className="tag-row">
               {["All","NEET","JEE","Foundation","Class 9-10","Other"].map(t => (
-                <button
-                  key={t}
-                  className={`tag-btn${activeTag === t ? " active" : ""}`}
-                  onClick={() => setActiveTag(t)}
-                >{t}</button>
+                <button key={t} className={`tag-btn${activeTag === t ? " active" : ""}`} onClick={() => setActiveTag(t)}>{t}</button>
               ))}
             </div>
 
@@ -208,13 +222,10 @@ export default function App() {
                     <span className="batch-row-name">{b.name}</span>
                   </div>
                   <div className="batch-row-actions">
-                    <button
-                      className={`enroll-btn${enrolled.includes(b.id) ? " enrolled" : ""}`}
-                      onClick={() => toggleEnroll(b.id)}
-                    >
-                      {enrolled.includes(b.id) ? "✓ Enrolled" : "+ Enroll"}
+                    <button className={`enroll-btn${enrolled.includes(b.id) ? " enrolled" : ""}`} onClick={() => toggleEnroll(b.id)}>
+                      {enrolled.includes(b.id) ? "✓" : "+"}
                     </button>
-                    <a href={b.url} target="_blank" rel="noreferrer" className="open-btn">Open →</a>
+                    <button className="open-btn" onClick={() => openViewer(b.url, b.name)}>Open →</button>
                   </div>
                 </div>
               ))}
@@ -222,14 +233,14 @@ export default function App() {
           </div>
         )}
 
-        {/* ── MY BATCHES PAGE ─────────────────────────── */}
+        {/* MY BATCHES */}
         {page === "my-batches" && (
           <div className="page-wrap">
             <h2 className="page-title">My Batches</h2>
             <p className="page-sub">Your enrolled batches</p>
             {enrolledBatches.length === 0 ? (
               <div className="card">
-                <div className="no-class-box">No batches enrolled yet. Go to <strong>Batches</strong> and enroll.</div>
+                <div className="no-class-box">No batches enrolled. Go to Batches and enroll.</div>
                 <button className="dark-btn" onClick={() => navigate("batches")}>Browse Batches →</button>
               </div>
             ) : (
@@ -242,8 +253,8 @@ export default function App() {
                       <span className="batch-row-name">{b.name}</span>
                     </div>
                     <div className="batch-row-actions">
-                      <button className="enroll-btn enrolled" onClick={() => toggleEnroll(b.id)}>✓ Enrolled</button>
-                      <a href={b.url} target="_blank" rel="noreferrer" className="open-btn">Open →</a>
+                      <button className="enroll-btn enrolled" onClick={() => toggleEnroll(b.id)}>✓</button>
+                      <button className="open-btn" onClick={() => openViewer(b.url, b.name)}>Open →</button>
                     </div>
                   </div>
                 ))}
@@ -252,47 +263,41 @@ export default function App() {
           </div>
         )}
 
-        {/* ── JOIN TELEGRAM ────────────────────────────── */}
+        {/* JOIN TELEGRAM */}
         {page === "join-telegram" && (
           <div className="page-wrap">
             <h2 className="page-title">Join Telegram</h2>
-            <p className="page-sub">Join our communities for updates and support</p>
+            <p className="page-sub">Join our communities</p>
             <div className="card tg-card">
               <div className="tg-icon">🚀</div>
               <h3>PW Study Network Community</h3>
-              <p>Get latest batch updates, notes, and study materials</p>
-              <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="dark-btn">
-                Join Community Channel ›
-              </a>
+              <p>Latest batch updates, notes, and study materials</p>
+              <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="dark-btn">Join Community ›</a>
             </div>
             <div className="card tg-card">
               <div className="tg-icon">📚</div>
               <h3>Yakeen NEET Hindi</h3>
-              <p>Official Yakeen NEET Hindi batch Telegram group</p>
-              <a href="https://t.me/YAKEEN_NEET_HINDI_D" target="_blank" rel="noreferrer" className="dark-btn">
-                Join Yakeen NEET Hindi ›
-              </a>
+              <p>Official Yakeen NEET Hindi batch group</p>
+              <a href="https://t.me/YAKEEN_NEET_HINDI_D" target="_blank" rel="noreferrer" className="dark-btn">Join Yakeen NEET Hindi ›</a>
             </div>
           </div>
         )}
 
-        {/* ── DONATE BATCH ─────────────────────────────── */}
+        {/* DONATE */}
         {page === "donate" && (
           <div className="page-wrap">
             <h2 className="page-title">Donate Batch</h2>
-            <p className="page-sub">Share batch access with students who need it</p>
+            <p className="page-sub">Share access with deserving students</p>
             <div className="card tg-card">
               <div className="tg-icon">❤️</div>
               <h3>Donate via Telegram</h3>
-              <p>Join the Telegram group to donate batch access to deserving students</p>
-              <a href="https://t.me/YAKEEN_NEET_HINDI_D" target="_blank" rel="noreferrer" className="dark-btn">
-                Open Telegram Group ›
-              </a>
+              <p>Join the group to donate batch access</p>
+              <a href="https://t.me/YAKEEN_NEET_HINDI_D" target="_blank" rel="noreferrer" className="dark-btn">Open Telegram Group ›</a>
             </div>
           </div>
         )}
 
-        {/* ── TEST SERIES ──────────────────────────────── */}
+        {/* TEST SERIES */}
         {page === "test-series" && (
           <div className="page-wrap">
             <h2 className="page-title">Test Series</h2>
@@ -302,53 +307,40 @@ export default function App() {
                 <div className="no-class-box">Enroll in a batch to see test series</div>
                 <button className="dark-btn" onClick={() => navigate("batches")}>Browse Batches →</button>
               </div>
-            ) : (
-              enrolledBatches.map(b => (
-                <div key={b.id} className="card">
-                  <h3 className="section-heading">{b.name}</h3>
-                  <div className="no-class-box">No tests scheduled yet</div>
-                  <a href={b.url} target="_blank" rel="noreferrer" className="dark-btn">
-                    Open Batch →
-                  </a>
-                </div>
-              ))
-            )}
+            ) : enrolledBatches.map(b => (
+              <div key={b.id} className="card">
+                <h3 className="section-heading">{b.name}</h3>
+                <div className="no-class-box">No tests scheduled yet</div>
+                <button className="dark-btn" onClick={() => openViewer(b.url, b.name)}>Open Batch →</button>
+              </div>
+            ))}
           </div>
         )}
 
-        {/* ── CONTACT US ───────────────────────────────── */}
+        {/* CONTACT */}
         {page === "contact" && (
           <div className="page-wrap">
             <h2 className="page-title">Contact Us</h2>
-            <p className="page-sub">Reach out for support or queries</p>
-
+            <p className="page-sub">Reach out for support</p>
             <div className="card contact-card">
               <div className="contact-icon">👤</div>
               <div>
                 <div className="contact-label">Owner / Admin</div>
-                <a href="https://t.me/Chaudharybabu" target="_blank" rel="noreferrer" className="contact-link">
-                  @Chaudharybabu
-                </a>
+                <a href="https://t.me/Chaudharybabu" target="_blank" rel="noreferrer" className="contact-link">@Chaudharybabu</a>
               </div>
             </div>
-
             <div className="card contact-card">
               <div className="contact-icon">📣</div>
               <div>
                 <div className="contact-label">Community Channel</div>
-                <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="contact-link">
-                  PW Study Network Community
-                </a>
+                <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="contact-link">PW Study Network Community</a>
               </div>
             </div>
-
             <div className="card contact-card">
               <div className="contact-icon">📚</div>
               <div>
                 <div className="contact-label">Yakeen NEET Hindi Group</div>
-                <a href="https://t.me/YAKEEN_NEET_HINDI_D" target="_blank" rel="noreferrer" className="contact-link">
-                  @YAKEEN_NEET_HINDI_D
-                </a>
+                <a href="https://t.me/YAKEEN_NEET_HINDI_D" target="_blank" rel="noreferrer" className="contact-link">@YAKEEN_NEET_HINDI_D</a>
               </div>
             </div>
           </div>
