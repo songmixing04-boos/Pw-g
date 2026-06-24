@@ -22,6 +22,35 @@ function todayStr() {
   return new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+interface ClassItem {
+  teacher: string;
+  initials: string;
+  color: string;
+  subject: string;
+  topic: string;
+  time: string;
+  status: "UPCOMING" | "LIVE" | "COMPLETED";
+}
+
+const SCHEDULE: Record<string, ClassItem[]> = {
+  "698adaafee5f29171102c9ca": [
+    { teacher: "Vishnu Nagar Sir",     initials: "VN", color: "#1e3a5f", subject: "Physics",           topic: "इकाई तथा मापन 07 : DPP WILL BE PROVIDED SOON",    time: "9:00 AM",  status: "UPCOMING" },
+    { teacher: "Sunil Kumar Yadav Sir",initials: "SK", color: "#1a3a2a", subject: "Zoology",            topic: "श्वसन और गैसों का विनिमय 02 : NO DPP",           time: "11:00 AM", status: "UPCOMING" },
+    { teacher: "Harsh Tyagi Sir",      initials: "HT", color: "#3a1a1a", subject: "Physical Chemistry", topic: "परमाणु की संरचना 13 : DPP WILL BE PROVIDED SOON", time: "1:15 PM",  status: "UPCOMING" },
+  ],
+  "698ad3519549b300a5e1cc6a": [
+    { teacher: "Anand Mani Sir",  initials: "AM", color: "#1e3a5f", subject: "Physics",     topic: "Laws of Motion 05 : DPP WILL BE PROVIDED SOON", time: "9:00 AM",  status: "UPCOMING" },
+    { teacher: "Sachin Yadav Sir",initials: "SY", color: "#1a2a3a", subject: "Mathematics", topic: "Quadratic Equations 03 : NO DPP",                time: "11:00 AM", status: "UPCOMING" },
+  ],
+  "6779345c20fa0756e4a7fd08": [
+    { teacher: "Pankaj Sir",  initials: "PS", color: "#2a1a3a", subject: "Physics",     topic: "Kinematics 06 : DPP WILL BE PROVIDED SOON", time: "10:00 AM", status: "UPCOMING" },
+    { teacher: "Ranveer Sir", initials: "RS", color: "#1a3a2a", subject: "Chemistry",   topic: "Chemical Bonding 04 : NO DPP",             time: "12:00 PM", status: "UPCOMING" },
+  ],
+  "698ad35209494b495cfcc9c4": [
+    { teacher: "Alakh Pandey Sir", initials: "AP", color: "#1e3a5f", subject: "Physics",   topic: "Work, Energy & Power 02 : DPP AVAILABLE", time: "9:30 AM", status: "UPCOMING" },
+  ],
+};
+
 export default function App() {
   const [page, setPage] = useState<Page>("study");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -139,16 +168,42 @@ export default function App() {
               </div>
             </div>
 
-            <div className="card">
-              <h3 className="section-heading">Weekly Schedule</h3>
-              <div className="no-class-box">
-                {selectedBatchObj ? "Classes not Scheduled yet" : "Enroll in a batch to see schedule"}
+            <div className="schedule-card">
+              <div className="schedule-top">
+                <h3 className="section-heading">Today's Class</h3>
+                <span className="schedule-date-badge">{todayStr()}</span>
               </div>
-              {selectedBatchObj && (
-                <button className="dark-btn" onClick={() => openViewer(selectedBatchObj.url, selectedBatchObj.name)}>
-                  View All Batches / Classes ▾
-                </button>
-              )}
+              {(() => {
+                const classes = selectedBatch ? SCHEDULE[selectedBatch] : [];
+                if (!classes || classes.length === 0) {
+                  return <div className="no-class-box">Classes not Scheduled yet</div>;
+                }
+                return (
+                  <div className="class-scroll">
+                    {classes.map((c, i) => (
+                      <div key={i} className="class-card">
+                        <div className="class-card-thumb" style={{ background: c.color }}>
+                          <span className="class-initials">{c.initials}</span>
+                          <div className="class-teacher-bar">{c.teacher}</div>
+                        </div>
+                        <div className="class-card-body">
+                          <div className="class-meta-row">
+                            <span className={`status-badge status-${c.status.toLowerCase()}`}>{c.status}</span>
+                            <span className="class-time">🕐 {c.time}</span>
+                          </div>
+                          <div className="class-subject">{c.subject}</div>
+                          <div className="class-topic">{c.topic}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+              <div className="schedule-tabs">
+                {["All Classes","Khazana","Tests","Announcements"].map(t => (
+                  <button key={t} className="sched-tab" onClick={() => selectedBatchObj && openViewer(selectedBatchObj.url, selectedBatchObj.name)}>{t}</button>
+                ))}
+              </div>
             </div>
 
             <div className="card community-card">
