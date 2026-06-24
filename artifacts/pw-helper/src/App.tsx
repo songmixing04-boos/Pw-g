@@ -26,6 +26,7 @@ interface ClassItem {
   teacher: string;
   initials: string;
   color: string;
+  photo: string;
   subject: string;
   topic: string;
   startH: number;
@@ -51,20 +52,20 @@ function fmtTime(h: number, m: number) {
 
 const SCHEDULE: Record<string, ClassItem[]> = {
   "698adaafee5f29171102c9ca": [
-    { teacher: "Vishnu Nagar Sir",      initials: "VN", color: "#1e3a5f", subject: "Physics",           topic: "इकाई तथा मापन 07 : DPP WILL BE PROVIDED SOON",    startH: 9,  startM: 0,  durationMin: 90 },
-    { teacher: "Sunil Kumar Yadav Sir", initials: "SK", color: "#1a3a2a", subject: "Zoology",            topic: "श्वसन और गैसों का विनिमय 02 : NO DPP",           startH: 11, startM: 0,  durationMin: 90 },
-    { teacher: "Harsh Tyagi Sir",       initials: "HT", color: "#3a1a1a", subject: "Physical Chemistry", topic: "परमाणु की संरचना 13 : DPP WILL BE PROVIDED SOON", startH: 13, startM: 15, durationMin: 90 },
+    { teacher: "Vishnu Nagar Sir",      initials: "VN", color: "#1e3a5f", photo: "https://randomuser.me/api/portraits/men/32.jpg", subject: "Physics",           topic: "इकाई तथा मापन 07 : DPP WILL BE PROVIDED SOON",    startH: 9,  startM: 0,  durationMin: 90 },
+    { teacher: "Sunil Kumar Yadav Sir", initials: "SK", color: "#1a3a2a", photo: "https://randomuser.me/api/portraits/men/45.jpg", subject: "Zoology",            topic: "श्वसन और गैसों का विनिमय 02 : NO DPP",           startH: 11, startM: 0,  durationMin: 90 },
+    { teacher: "Harsh Tyagi Sir",       initials: "HT", color: "#3a1a1a", photo: "https://randomuser.me/api/portraits/men/71.jpg", subject: "Physical Chemistry", topic: "परमाणु की संरचना 13 : DPP WILL BE PROVIDED SOON", startH: 13, startM: 15, durationMin: 90 },
   ],
   "698ad3519549b300a5e1cc6a": [
-    { teacher: "Anand Mani Sir",   initials: "AM", color: "#1e3a5f", subject: "Physics",     topic: "Laws of Motion 05 : DPP WILL BE PROVIDED SOON", startH: 9,  startM: 0,  durationMin: 90 },
-    { teacher: "Sachin Yadav Sir", initials: "SY", color: "#1a2a3a", subject: "Mathematics", topic: "Quadratic Equations 03 : NO DPP",                startH: 11, startM: 0,  durationMin: 90 },
+    { teacher: "Anand Mani Sir",   initials: "AM", color: "#1e3a5f", photo: "https://randomuser.me/api/portraits/men/52.jpg", subject: "Physics",     topic: "Laws of Motion 05 : DPP WILL BE PROVIDED SOON", startH: 9,  startM: 0,  durationMin: 90 },
+    { teacher: "Sachin Yadav Sir", initials: "SY", color: "#1a2a3a", photo: "https://randomuser.me/api/portraits/men/38.jpg", subject: "Mathematics", topic: "Quadratic Equations 03 : NO DPP",                startH: 11, startM: 0,  durationMin: 90 },
   ],
   "6779345c20fa0756e4a7fd08": [
-    { teacher: "Pankaj Sir",  initials: "PS", color: "#2a1a3a", subject: "Physics",   topic: "Kinematics 06 : DPP WILL BE PROVIDED SOON", startH: 10, startM: 0,  durationMin: 90 },
-    { teacher: "Ranveer Sir", initials: "RS", color: "#1a3a2a", subject: "Chemistry", topic: "Chemical Bonding 04 : NO DPP",             startH: 12, startM: 0,  durationMin: 90 },
+    { teacher: "Pankaj Sir",  initials: "PS", color: "#2a1a3a", photo: "https://randomuser.me/api/portraits/men/22.jpg", subject: "Physics",   topic: "Kinematics 06 : DPP WILL BE PROVIDED SOON", startH: 10, startM: 0,  durationMin: 90 },
+    { teacher: "Ranveer Sir", initials: "RS", color: "#1a3a2a", photo: "https://randomuser.me/api/portraits/men/58.jpg", subject: "Chemistry", topic: "Chemical Bonding 04 : NO DPP",             startH: 12, startM: 0,  durationMin: 90 },
   ],
   "698ad35209494b495cfcc9c4": [
-    { teacher: "Alakh Pandey Sir", initials: "AP", color: "#1e3a5f", subject: "Physics", topic: "Work, Energy & Power 02 : DPP AVAILABLE", startH: 9, startM: 30, durationMin: 90 },
+    { teacher: "Alakh Pandey Sir", initials: "AP", color: "#1e3a5f", photo: "https://randomuser.me/api/portraits/men/11.jpg", subject: "Physics", topic: "Work, Energy & Power 02 : DPP AVAILABLE", startH: 9, startM: 30, durationMin: 90 },
   ],
 };
 
@@ -204,7 +205,12 @@ export default function App() {
                         <div key={i} className={`class-card${status === "LIVE" ? " class-card-live" : ""}`}>
                           <div className="class-card-thumb" style={{ background: c.color }}>
                             {status === "LIVE" && <div className="live-pulse-ring" />}
-                            <span className="class-initials">{c.initials}</span>
+                            <img
+                              src={c.photo}
+                              alt={c.teacher}
+                              className="class-photo"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                            />
                             <div className="class-teacher-bar">{c.teacher}</div>
                           </div>
                           <div className="class-card-body">
@@ -223,11 +229,6 @@ export default function App() {
                   </div>
                 );
               })()}
-              <div className="schedule-tabs">
-                {["All Classes","Khazana","Tests","Announcements"].map(t => (
-                  <button key={t} className="sched-tab" onClick={() => selectedBatchObj && openViewer(selectedBatchObj.url, selectedBatchObj.name)}>{t}</button>
-                ))}
-              </div>
             </div>
 
             <div className="card community-card">

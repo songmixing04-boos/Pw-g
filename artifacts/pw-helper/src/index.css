@@ -393,11 +393,12 @@ body {
   position: relative;
 }
 
-.class-initials {
-  font-size: 2rem;
-  font-weight: 800;
-  color: rgba(255,255,255,0.7);
-  letter-spacing: -1px;
+.class-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
 }
 
 .class-teacher-bar {
@@ -499,31 +500,6 @@ body {
   overflow: hidden;
 }
 
-/* ── Schedule bottom tabs ──────────────────────────────── */
-.schedule-tabs {
-  display: flex;
-  border-top: 1px solid var(--border);
-}
-
-.sched-tab {
-  flex: 1;
-  padding: 11px 4px;
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  border-right: 1px solid var(--border);
-  transition: background 0.15s, color 0.15s;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sched-tab:last-child { border-right: none; }
-.sched-tab:hover { background: #f9fafb; color: var(--text); }
 
 /* ── Launch screen ─────────────────────────────────────── */
 .launch-screen {
