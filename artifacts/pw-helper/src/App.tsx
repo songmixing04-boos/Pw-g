@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { batches, DEFAULT_ENROLLED } from "./batches";
+import { getCurrentUser, logout } from "./auth";
+import type { User } from "./auth";
+import AuthScreen from "./AuthScreen";
+import ProfilePage from "./ProfilePage";
 
-type Page = "study" | "batches" | "my-batches" | "join-telegram" | "donate" | "test-series" | "contact";
+type Page = "study" | "batches" | "my-batches" | "join-telegram" | "donate" | "test-series" | "contact" | "profile";
 
 const NAV_ITEMS: { page: Page; icon: string; label: string }[] = [
   { page: "study",         icon: "📖", label: "Study" },
@@ -11,6 +15,7 @@ const NAV_ITEMS: { page: Page; icon: string; label: string }[] = [
   { page: "donate",        icon: "❤️", label: "Donate Batch" },
   { page: "test-series",   icon: "📋", label: "Test Series" },
   { page: "contact",       icon: "👤", label: "Contact Us" },
+  { page: "profile",       icon: "🧑", label: "My Profile" },
 ];
 
 const TAG_COLORS: Record<string, string> = {
@@ -70,6 +75,7 @@ const SCHEDULE: Record<string, ClassItem[]> = {
 };
 
 export default function App() {
+  const [user, setUser] = useState<User | null>(() => getCurrentUser());
   const [page, setPage] = useState<Page>("study");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [enrolled, setEnrolled] = useState<string[]>(DEFAULT_ENROLLED);
@@ -77,6 +83,12 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("All");
   const [launching, setLaunching] = useState<{ url: string; name: string } | null>(null);
+
+  if (!user) {
+    return <AuthScreen onAuth={(u) => setUser(u)} />;
+  }
+
+  const userInitials = user.name.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2);
 
   const enrolledBatches = batches.filter(b => enrolled.includes(b.id));
   const selectedBatchObj = batches.find(b => b.id === selectedBatch) ?? enrolledBatches[0];
@@ -124,6 +136,19 @@ export default function App() {
               <div className="brand-sub">The Indian Institute</div>
             </div>
           </div>
+          <div className="sidebar-user" onClick={() => navigate("profile")}>
+            <div className="sidebar-user-avatar">
+              {user.photo
+                ? <img src={user.photo} alt={user.name} className="avatar-img" />
+                : <span>{userInitials}</span>
+              }
+            </div>
+            <div className="sidebar-user-info">
+              <div className="sidebar-user-name">{user.name}</div>
+              <div className="sidebar-user-handle">@{user.username}</div>
+            </div>
+            <span className="sidebar-user-arrow">›</span>
+          </div>
         </div>
         <nav className="sidebar-nav">
           {NAV_ITEMS.map(item => (
@@ -157,7 +182,12 @@ export default function App() {
         </div>
         <div className="topbar-right">
           <span className="xp-badge">⭐ 0 XP</span>
-          <div className="avatar">PW</div>
+          <div className="avatar user-avatar" onClick={() => navigate("profile")}>
+            {user.photo
+              ? <img src={user.photo} alt={user.name} className="avatar-img" />
+              : <span>{userInitials}</span>
+            }
+          </div>
         </div>
       </header>
 
@@ -360,6 +390,15 @@ export default function App() {
               </div>
             ))}
           </div>
+        )}
+
+        {/* PROFILE */}
+        {page === "profile" && (
+          <ProfilePage
+            user={user}
+            onUpdate={(updated) => setUser(updated)}
+            onLogout={() => { logout(); setUser(null); setPage("study"); }}
+          />
         )}
 
         {/* CONTACT */}
