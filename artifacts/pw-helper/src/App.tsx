@@ -205,12 +205,7 @@ export default function App() {
                         <div key={i} className={`class-card${status === "LIVE" ? " class-card-live" : ""}`}>
                           <div className="class-card-thumb" style={{ background: c.color }}>
                             {status === "LIVE" && <div className="live-pulse-ring" />}
-                            <img
-                              src={c.photo}
-                              alt={c.teacher}
-                              className="class-photo"
-                              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                            />
+                            <span className="class-initials">{c.initials}</span>
                             <div className="class-teacher-bar">{c.teacher}</div>
                           </div>
                           <div className="class-card-body">
