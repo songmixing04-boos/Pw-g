@@ -29,9 +29,7 @@ export default function App() {
   const [selectedBatch, setSelectedBatch] = useState(DEFAULT_ENROLLED[0]);
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("All");
-  const [viewerUrl, setViewerUrl] = useState<string | null>(null);
-  const [viewerName, setViewerName] = useState("");
-  const [blocked, setBlocked] = useState(false);
+  const [launching, setLaunching] = useState<{ url: string; name: string } | null>(null);
 
   const enrolledBatches = batches.filter(b => enrolled.includes(b.id));
   const selectedBatchObj = batches.find(b => b.id === selectedBatch) ?? enrolledBatches[0];
@@ -43,52 +41,24 @@ export default function App() {
   }
 
   function openViewer(url: string, name: string) {
-    setBlocked(false);
-    setViewerName(name);
-    setViewerUrl(url);
+    setLaunching({ url, name });
+    setTimeout(() => {
+      window.location.href = url;
+    }, 1200);
   }
-
-  function closeViewer() { setViewerUrl(null); setBlocked(false); }
 
   const filteredBatches = batches.filter(b =>
     (activeTag === "All" || b.tag === activeTag) &&
     b.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  /* ── Iframe viewer (full screen) ───────────────────── */
-  if (viewerUrl) {
+  /* ── Launch transition screen ──────────────────────── */
+  if (launching) {
     return (
-      <div className="viewer-shell">
-        <div className="viewer-bar">
-          <button className="vbar-back" onClick={closeViewer}>‹ Back</button>
-          <span className="vbar-title">{viewerName}</span>
-          <a href={viewerUrl} target="_blank" rel="noreferrer" className="vbar-ext">↗ Open</a>
-        </div>
-        {blocked ? (
-          <div className="blocked-screen">
-            <div className="blocked-icon">🚫</div>
-            <h3>Site blocked iframe loading</h3>
-            <p>stream.testuk.org ne apne server se iframe block kar rakha hai.<br/>New tab mein kholein:</p>
-            <a href={viewerUrl} target="_blank" rel="noreferrer" className="dark-btn">
-              Open in New Tab →
-            </a>
-            <button className="ghost-btn" onClick={closeViewer}>Go Back</button>
-          </div>
-        ) : (
-          <iframe
-            key={viewerUrl}
-            src={viewerUrl}
-            title={viewerName}
-            className="viewer-iframe"
-            onError={() => setBlocked(true)}
-            onLoad={(e) => {
-              try {
-                const doc = (e.target as HTMLIFrameElement).contentDocument;
-                if (!doc) setBlocked(true);
-              } catch { setBlocked(true); }
-            }}
-          />
-        )}
+      <div className="launch-screen">
+        <div className="launch-spinner" />
+        <div className="launch-name">{launching.name}</div>
+        <div className="launch-sub">Opening batch...</div>
       </div>
     );
   }
