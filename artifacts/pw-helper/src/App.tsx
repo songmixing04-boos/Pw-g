@@ -28,26 +28,43 @@ interface ClassItem {
   color: string;
   subject: string;
   topic: string;
-  time: string;
-  status: "UPCOMING" | "LIVE" | "COMPLETED";
+  startH: number;
+  startM: number;
+  durationMin: number;
+}
+
+function getClassStatus(startH: number, startM: number, durationMin: number): "UPCOMING" | "LIVE" | "COMPLETED" {
+  const now = new Date();
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const start = startH * 60 + startM;
+  const end = start + durationMin;
+  if (cur >= start && cur < end) return "LIVE";
+  if (cur >= end) return "COMPLETED";
+  return "UPCOMING";
+}
+
+function fmtTime(h: number, m: number) {
+  const ampm = h >= 12 ? "PM" : "AM";
+  const hh = h % 12 || 12;
+  return `${hh}:${m.toString().padStart(2, "0")} ${ampm}`;
 }
 
 const SCHEDULE: Record<string, ClassItem[]> = {
   "698adaafee5f29171102c9ca": [
-    { teacher: "Vishnu Nagar Sir",     initials: "VN", color: "#1e3a5f", subject: "Physics",           topic: "इकाई तथा मापन 07 : DPP WILL BE PROVIDED SOON",    time: "9:00 AM",  status: "UPCOMING" },
-    { teacher: "Sunil Kumar Yadav Sir",initials: "SK", color: "#1a3a2a", subject: "Zoology",            topic: "श्वसन और गैसों का विनिमय 02 : NO DPP",           time: "11:00 AM", status: "UPCOMING" },
-    { teacher: "Harsh Tyagi Sir",      initials: "HT", color: "#3a1a1a", subject: "Physical Chemistry", topic: "परमाणु की संरचना 13 : DPP WILL BE PROVIDED SOON", time: "1:15 PM",  status: "UPCOMING" },
+    { teacher: "Vishnu Nagar Sir",      initials: "VN", color: "#1e3a5f", subject: "Physics",           topic: "इकाई तथा मापन 07 : DPP WILL BE PROVIDED SOON",    startH: 9,  startM: 0,  durationMin: 90 },
+    { teacher: "Sunil Kumar Yadav Sir", initials: "SK", color: "#1a3a2a", subject: "Zoology",            topic: "श्वसन और गैसों का विनिमय 02 : NO DPP",           startH: 11, startM: 0,  durationMin: 90 },
+    { teacher: "Harsh Tyagi Sir",       initials: "HT", color: "#3a1a1a", subject: "Physical Chemistry", topic: "परमाणु की संरचना 13 : DPP WILL BE PROVIDED SOON", startH: 13, startM: 15, durationMin: 90 },
   ],
   "698ad3519549b300a5e1cc6a": [
-    { teacher: "Anand Mani Sir",  initials: "AM", color: "#1e3a5f", subject: "Physics",     topic: "Laws of Motion 05 : DPP WILL BE PROVIDED SOON", time: "9:00 AM",  status: "UPCOMING" },
-    { teacher: "Sachin Yadav Sir",initials: "SY", color: "#1a2a3a", subject: "Mathematics", topic: "Quadratic Equations 03 : NO DPP",                time: "11:00 AM", status: "UPCOMING" },
+    { teacher: "Anand Mani Sir",   initials: "AM", color: "#1e3a5f", subject: "Physics",     topic: "Laws of Motion 05 : DPP WILL BE PROVIDED SOON", startH: 9,  startM: 0,  durationMin: 90 },
+    { teacher: "Sachin Yadav Sir", initials: "SY", color: "#1a2a3a", subject: "Mathematics", topic: "Quadratic Equations 03 : NO DPP",                startH: 11, startM: 0,  durationMin: 90 },
   ],
   "6779345c20fa0756e4a7fd08": [
-    { teacher: "Pankaj Sir",  initials: "PS", color: "#2a1a3a", subject: "Physics",     topic: "Kinematics 06 : DPP WILL BE PROVIDED SOON", time: "10:00 AM", status: "UPCOMING" },
-    { teacher: "Ranveer Sir", initials: "RS", color: "#1a3a2a", subject: "Chemistry",   topic: "Chemical Bonding 04 : NO DPP",             time: "12:00 PM", status: "UPCOMING" },
+    { teacher: "Pankaj Sir",  initials: "PS", color: "#2a1a3a", subject: "Physics",   topic: "Kinematics 06 : DPP WILL BE PROVIDED SOON", startH: 10, startM: 0,  durationMin: 90 },
+    { teacher: "Ranveer Sir", initials: "RS", color: "#1a3a2a", subject: "Chemistry", topic: "Chemical Bonding 04 : NO DPP",             startH: 12, startM: 0,  durationMin: 90 },
   ],
   "698ad35209494b495cfcc9c4": [
-    { teacher: "Alakh Pandey Sir", initials: "AP", color: "#1e3a5f", subject: "Physics",   topic: "Work, Energy & Power 02 : DPP AVAILABLE", time: "9:30 AM", status: "UPCOMING" },
+    { teacher: "Alakh Pandey Sir", initials: "AP", color: "#1e3a5f", subject: "Physics", topic: "Work, Energy & Power 02 : DPP AVAILABLE", startH: 9, startM: 30, durationMin: 90 },
   ],
 };
 
@@ -180,22 +197,29 @@ export default function App() {
                 }
                 return (
                   <div className="class-scroll">
-                    {classes.map((c, i) => (
-                      <div key={i} className="class-card">
-                        <div className="class-card-thumb" style={{ background: c.color }}>
-                          <span className="class-initials">{c.initials}</span>
-                          <div className="class-teacher-bar">{c.teacher}</div>
-                        </div>
-                        <div className="class-card-body">
-                          <div className="class-meta-row">
-                            <span className={`status-badge status-${c.status.toLowerCase()}`}>{c.status}</span>
-                            <span className="class-time">🕐 {c.time}</span>
+                    {classes.map((c, i) => {
+                      const status = getClassStatus(c.startH, c.startM, c.durationMin);
+                      const timeStr = fmtTime(c.startH, c.startM);
+                      return (
+                        <div key={i} className={`class-card${status === "LIVE" ? " class-card-live" : ""}`}>
+                          <div className="class-card-thumb" style={{ background: c.color }}>
+                            {status === "LIVE" && <div className="live-pulse-ring" />}
+                            <span className="class-initials">{c.initials}</span>
+                            <div className="class-teacher-bar">{c.teacher}</div>
                           </div>
-                          <div className="class-subject">{c.subject}</div>
-                          <div className="class-topic">{c.topic}</div>
+                          <div className="class-card-body">
+                            <div className="class-meta-row">
+                              <span className={`status-badge status-${status.toLowerCase()}`}>
+                                {status === "LIVE" && <span className="live-dot" />}{status}
+                              </span>
+                              <span className="class-time">🕐 {timeStr}</span>
+                            </div>
+                            <div className="class-subject">{c.subject}</div>
+                            <div className="class-topic">{c.topic}</div>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 );
               })()}

@@ -437,9 +437,43 @@ body {
   text-transform: uppercase;
 }
 
-.status-upcoming   { background: #dbeafe; color: #1d4ed8; }
-.status-live       { background: #dcfce7; color: #15803d; }
-.status-completed  { background: #f3f4f6; color: #6b7280; }
+.status-upcoming  { background: #dbeafe; color: #1d4ed8; }
+.status-live      { background: #fee2e2; color: #dc2626; display: flex; align-items: center; gap: 4px; }
+.status-completed { background: #f3f4f6; color: #6b7280; }
+
+/* LIVE dot pulse */
+.live-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #dc2626;
+  display: inline-block;
+  animation: livePulse 1.2s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.4; transform: scale(0.7); }
+}
+
+/* LIVE card glow border */
+.class-card-live {
+  border-color: #fca5a5;
+  box-shadow: 0 0 0 2px rgba(220,38,38,0.15), 0 2px 8px rgba(0,0,0,0.06);
+}
+
+/* Animated ring inside thumb */
+.live-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  border: 3px solid rgba(220,38,38,0.5);
+  animation: ringPulse 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes ringPulse {
+  0%   { opacity: 0.8; }
+  50%  { opacity: 0.2; }
+  100% { opacity: 0.8; }
+}
 
 .class-time {
   font-size: 0.72rem;
