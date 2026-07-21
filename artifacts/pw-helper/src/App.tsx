@@ -82,7 +82,7 @@ export default function App() {
   const [selectedBatch, setSelectedBatch] = useState(DEFAULT_ENROLLED[0]);
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("All");
-  const [viewer, setViewer] = useState<{ name: string } | null>(null);
+  const [viewer, setViewer] = useState<{ name: string; url: string } | null>(null);
 
   if (!user) {
     return <AuthScreen onAuth={(u) => setUser(u)} />;
@@ -99,8 +99,8 @@ export default function App() {
     setEnrolled(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
 
-  function openViewer(_url: string, name: string) {
-    setViewer({ name });
+  function openViewer(url: string, name: string) {
+    setViewer({ name, url });
   }
 
   const filteredBatches = batches.filter(b =>
@@ -118,7 +118,7 @@ export default function App() {
         </div>
         <iframe
           className="iframe-content"
-          src="https://ankit.pwstudynetwork.workers.dev/pw/"
+          src={viewer.url}
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-read; clipboard-write"
           referrerPolicy="no-referrer-when-downgrade"
           title={viewer.name}
