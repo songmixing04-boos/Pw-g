@@ -36,6 +36,7 @@ interface LiveClass {
   startIso: string;
   endIso: string;
   thumb: string;
+  videoUrl: string;
 }
 
 function fmtIST(iso: string) {
@@ -63,21 +64,30 @@ function getInitials(name: string) {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parseSchedule(data: any[]): LiveClass[] {
+function parseSchedule(data: any[], batchId: string): LiveClass[] {
   return data
     .filter(item => item.startTime)
     .map(item => {
       const teachers: { name: string }[] = item.teachers || [];
       const teacherName = teachers.map(t => t.name).filter(Boolean).join(", ") || "PW Faculty";
+      const schId = item._id || item.id || "";
+      const videoId = item.videoDetails?.id || schId;
+      const subjectId = item.subjectId?._id || item.batchSubjectId || "";
+      const topicId = item.topicId || schId;
+      const title = item.topic || item.videoDetails?.name || item.subjectId?.name || "";
+      const videoUrl = videoId
+        ? `https://vidcloud.eu.org/play.php?batch_id=${batchId}&subject_id=${subjectId}&topic_id=${topicId}&video_id=${videoId}&video_name=${encodeURIComponent(title)}&video_img=&video_type=live&play_type=Lecture`
+        : "";
       return {
-        id: item._id || item.id || Math.random().toString(),
+        id: schId || Math.random().toString(),
         subject: item.subjectId?.name || item.subject || "",
-        topic: item.topic || item.videoDetails?.name || "",
+        topic: title,
         teacherName,
         teacherInitials: getInitials(teacherName),
         startIso: item.startTime || "",
         endIso: item.endTime || "",
         thumb: item.videoDetails?.image || item.thumbnail || "",
+        videoUrl,
       };
     })
     .sort((a, b) => new Date(a.startIso).getTime() - new Date(b.startIso).getTime());
@@ -106,7 +116,7 @@ export default function App() {
       .then(r => r.json())
       .then(d => {
         if (cancelled) return;
-        const items = parseSchedule(d?.data || []);
+        const items = parseSchedule(d?.data || [], selectedBatch);
         setScheduleClasses(items);
         setScheduleLoading(false);
       })
@@ -280,7 +290,11 @@ export default function App() {
                     const thumbColors = ["#1e3a5f","#1a3a2a","#3a1a1a","#2a1a3a","#1a2a3a","#3a2a1a"];
                     const colorIdx = c.teacherName.charCodeAt(0) % thumbColors.length;
                     return (
-                      <div key={c.id} className={`class-card${status === "LIVE" ? " class-card-live" : ""}`}>
+                      <div
+                        key={c.id}
+                        className={`class-card${status === "LIVE" ? " class-card-live" : ""}${c.videoUrl ? " class-card-clickable" : ""}`}
+                        onClick={() => c.videoUrl && openViewer(c.videoUrl, c.topic || c.subject)}
+                      >
                         <div className="class-card-thumb" style={{ background: c.thumb ? "transparent" : thumbColors[colorIdx], padding: 0, overflow: "hidden" }}>
                           {c.thumb
                             ? <img src={c.thumb} alt={c.subject} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
@@ -300,6 +314,7 @@ export default function App() {
                           </div>
                           {c.subject && <div className="class-subject">{c.subject}</div>}
                           {c.topic && <div className="class-topic">{c.topic}</div>}
+                          {c.videoUrl && <div className="class-play-hint">▶ Tap to watch lecture</div>}
                         </div>
                       </div>
                     );

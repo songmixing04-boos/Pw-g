@@ -455,6 +455,27 @@ body {
   50%       { opacity: 0.4; transform: scale(0.7); }
 }
 
+/* Clickable card */
+.class-card-clickable {
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.class-card-clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.13);
+}
+.class-card-clickable:active {
+  transform: scale(0.97);
+}
+
+.class-play-hint {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #2563eb;
+  margin-top: 2px;
+  letter-spacing: 0.02em;
+}
+
 /* LIVE card glow border */
 .class-card-live {
   border-color: #fca5a5;
