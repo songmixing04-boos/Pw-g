@@ -1,16 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { batches, DEFAULT_ENROLLED } from "./batches";
-import { getCurrentUser, logout } from "./auth";
-import type { User } from "./auth";
+import { getCurrentUser, logout, saveUserEnrolled, addUserXP, getLeaderboard, getXPLevel } from "./auth";
+import type { User, LeaderboardEntry } from "./auth";
 import AuthScreen from "./AuthScreen";
 import ProfilePage from "./ProfilePage";
 
-type Page = "study" | "batches" | "my-batches" | "join-telegram" | "donate" | "test-series" | "contact" | "profile";
+type Page = "study" | "batches" | "my-batches" | "join-telegram" | "donate" | "test-series" | "contact" | "profile" | "leaderboard";
 
 const NAV_ITEMS: { page: Page; icon: string; label: string }[] = [
   { page: "study",         icon: "📖", label: "Study" },
   { page: "batches",       icon: "🖥️", label: "Batches" },
   { page: "my-batches",    icon: "🎓", label: "My Batches" },
+  { page: "leaderboard",   icon: "🏆", label: "Leaderboard" },
   { page: "join-telegram", icon: "✈️", label: "Join Telegram" },
   { page: "donate",        icon: "❤️", label: "Donate Batch" },
   { page: "test-series",   icon: "📋", label: "Test Series" },
@@ -97,15 +98,33 @@ export default function App() {
   const [user, setUser] = useState<User | null>(() => getCurrentUser());
   const [page, setPage] = useState<Page>("study");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [enrolled, setEnrolled] = useState<string[]>(DEFAULT_ENROLLED);
-  const [selectedBatch, setSelectedBatch] = useState(DEFAULT_ENROLLED[0]);
+  const [enrolled, setEnrolled] = useState<string[]>(() => {
+    const u = getCurrentUser();
+    return u?.enrolledBatches?.length ? u.enrolledBatches : DEFAULT_ENROLLED;
+  });
+  const [selectedBatch, setSelectedBatch] = useState(() => {
+    const u = getCurrentUser();
+    return u?.enrolledBatches?.[0] ?? DEFAULT_ENROLLED[0];
+  });
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("All");
   const [viewer, setViewer] = useState<{ name: string; url: string } | null>(null);
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [scheduleClasses, setScheduleClasses] = useState<LiveClass[]>([]);
   const [scheduleError, setScheduleError] = useState("");
+  const [xp, setXp] = useState<number>(() => getCurrentUser()?.xp ?? 0);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const watchStartRef = useRef<number | null>(null);
+  const xpToastRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [xpToast, setXpToast] = useState("");
 
+  /* Save enrolled when it changes */
+  useEffect(() => {
+    const u = getCurrentUser();
+    if (u) saveUserEnrolled(u.id, enrolled);
+  }, [enrolled]);
+
+  /* Today's schedule fetch */
   useEffect(() => {
     if (!selectedBatch) return;
     let cancelled = false;
@@ -128,16 +147,44 @@ export default function App() {
     return () => { cancelled = true; };
   }, [selectedBatch]);
 
+  /* Track watch time — award XP every 30s */
+  useEffect(() => {
+    if (!viewer) {
+      watchStartRef.current = null;
+      return;
+    }
+    watchStartRef.current = Date.now();
+    const interval = setInterval(() => {
+      const u = getCurrentUser();
+      if (!u) return;
+      const earned = addUserXP(u.id, 1);
+      setXp(earned);
+      showXpToast("+1 XP 🎉");
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [viewer]);
+
+  function showXpToast(msg: string) {
+    setXpToast(msg);
+    if (xpToastRef.current) clearTimeout(xpToastRef.current);
+    xpToastRef.current = setTimeout(() => setXpToast(""), 2500);
+  }
+
   if (!user) {
-    return <AuthScreen onAuth={(u) => setUser(u)} />;
+    return <AuthScreen onAuth={(u) => { setUser(u); setXp(u.xp ?? 0); setEnrolled(u.enrolledBatches?.length ? u.enrolledBatches : DEFAULT_ENROLLED); }} />;
   }
 
   const userInitials = user.name.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2);
+  const level = getXPLevel(xp);
 
   const enrolledBatches = batches.filter(b => enrolled.includes(b.id));
   const selectedBatchObj = batches.find(b => b.id === selectedBatch) ?? enrolledBatches[0];
 
-  function navigate(p: Page) { setPage(p); setSidebarOpen(false); }
+  function navigate(p: Page) {
+    setPage(p);
+    setSidebarOpen(false);
+    if (p === "leaderboard") setLeaderboard(getLeaderboard());
+  }
 
   function toggleEnroll(id: string) {
     setEnrolled(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -173,6 +220,7 @@ export default function App() {
 
   return (
     <div className="app">
+      {xpToast && <div className="xp-toast">{xpToast}</div>}
       {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}
@@ -194,7 +242,7 @@ export default function App() {
             </div>
             <div className="sidebar-user-info">
               <div className="sidebar-user-name">{user.name}</div>
-              <div className="sidebar-user-handle">@{user.username}</div>
+              <div className="sidebar-user-handle">@{user.username} · {level.icon} {xp} XP</div>
             </div>
             <span className="sidebar-user-arrow">›</span>
           </div>
@@ -230,7 +278,9 @@ export default function App() {
           <span className="topbar-brand">PW Study Network</span>
         </div>
         <div className="topbar-right">
-          <span className="xp-badge">⭐ 0 XP</span>
+          <button className="xp-badge" onClick={() => navigate("leaderboard")} style={{ background: level.color }}>
+            {level.icon} {xp} XP
+          </button>
           <div className="avatar user-avatar" onClick={() => navigate("profile")} title="My Profile">
             {user.photo
               ? <img src={user.photo} alt={user.name} className="avatar-img" />
@@ -466,6 +516,80 @@ export default function App() {
             onUpdate={(updated) => setUser(updated)}
             onLogout={() => { logout(); setUser(null); setPage("study"); }}
           />
+        )}
+
+        {/* LEADERBOARD */}
+        {page === "leaderboard" && (
+          <div className="page-wrap">
+            <h2 className="page-title">🏆 Leaderboard</h2>
+            <p className="page-sub">Watch lectures → earn XP → climb the ranks</p>
+
+            {/* Current user XP card */}
+            <div className="card xp-card">
+              <div className="xp-card-left">
+                <div className="xp-level-icon">{level.icon}</div>
+                <div>
+                  <div className="xp-level-label" style={{ color: level.color }}>{level.label}</div>
+                  <div className="xp-level-name">{user.name}</div>
+                </div>
+              </div>
+              <div className="xp-card-right">
+                <div className="xp-big">{xp} XP</div>
+                {level.next !== Infinity && (
+                  <div className="xp-next">{level.next - xp} XP to next rank</div>
+                )}
+              </div>
+            </div>
+
+            {/* How to earn */}
+            <div className="card xp-how-card">
+              <div className="xp-how-title">Har 30 second lecture dekhne par +1 XP</div>
+              <div className="xp-levels-row">
+                {[
+                  { icon: "⭐", label: "Beginner", req: "0" },
+                  { icon: "📗", label: "Scholar",  req: "100" },
+                  { icon: "🔵", label: "Expert",   req: "500" },
+                  { icon: "💎", label: "Master",   req: "1500" },
+                  { icon: "👑", label: "Legend",   req: "5000" },
+                ].map(l => (
+                  <div key={l.label} className="xp-level-chip">
+                    <span>{l.icon}</span>
+                    <span className="xp-chip-label">{l.label}</span>
+                    <span className="xp-chip-req">{l.req}+</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Rankings */}
+            <div className="lb-list">
+              {leaderboard.length === 0
+                ? <div className="no-class-box">Abhi koi user nahi hai</div>
+                : leaderboard.map((entry, i) => {
+                  const entryLevel = getXPLevel(entry.xp);
+                  const isMe = entry.id === user.id;
+                  const initials = entry.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+                  const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+                  return (
+                    <div key={entry.id} className={`lb-row${isMe ? " lb-row-me" : ""}`}>
+                      <div className="lb-rank">{medal}</div>
+                      <div className="lb-avatar" style={{ background: entryLevel.color }}>
+                        {entry.photo
+                          ? <img src={entry.photo} alt={entry.name} className="avatar-img" />
+                          : <span>{initials}</span>
+                        }
+                      </div>
+                      <div className="lb-info">
+                        <div className="lb-name">{entry.name} {isMe && <span className="lb-you">You</span>}</div>
+                        <div className="lb-meta">{entryLevel.icon} {entryLevel.label} · @{entry.username}</div>
+                      </div>
+                      <div className="lb-xp" style={{ color: entryLevel.color }}>{entry.xp} XP</div>
+                    </div>
+                  );
+                })
+              }
+            </div>
+          </div>
         )}
 
         {/* CONTACT */}

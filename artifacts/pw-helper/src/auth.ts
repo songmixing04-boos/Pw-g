@@ -5,6 +5,8 @@ export interface User {
   password: string;
   photo: string | null;
   joinedAt: string;
+  xp: number;
+  enrolledBatches: string[];
 }
 
 const USERS_KEY = "pwsn_users";
@@ -32,6 +34,8 @@ export function register(name: string, username: string, password: string, photo
     password,
     photo,
     joinedAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+    xp: 0,
+    enrolledBatches: [],
   };
   saveUsers([...users, user]);
   localStorage.setItem(SESSION_KEY, user.id);
@@ -64,4 +68,43 @@ export function updateUser(id: string, updates: Partial<Pick<User, "name" | "pho
   users[idx] = { ...users[idx], ...updates };
   saveUsers(users);
   return users[idx];
+}
+
+export function saveUserEnrolled(userId: string, ids: string[]) {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.id === userId);
+  if (idx === -1) return;
+  users[idx] = { ...users[idx], enrolledBatches: ids };
+  saveUsers(users);
+}
+
+export function addUserXP(userId: string, amount: number): number {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.id === userId);
+  if (idx === -1) return 0;
+  users[idx] = { ...users[idx], xp: (users[idx].xp || 0) + amount };
+  saveUsers(users);
+  return users[idx].xp;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  username: string;
+  photo: string | null;
+  xp: number;
+}
+
+export function getLeaderboard(): LeaderboardEntry[] {
+  return getUsers()
+    .map(u => ({ id: u.id, name: u.name, username: u.username, photo: u.photo, xp: u.xp || 0 }))
+    .sort((a, b) => b.xp - a.xp);
+}
+
+export function getXPLevel(xp: number): { label: string; color: string; icon: string; next: number } {
+  if (xp >= 5000) return { label: "Legend",   color: "#f59e0b", icon: "👑", next: Infinity };
+  if (xp >= 1500) return { label: "Master",   color: "#8b5cf6", icon: "💎", next: 5000 };
+  if (xp >= 500)  return { label: "Expert",   color: "#3b82f6", icon: "🔵", next: 1500 };
+  if (xp >= 100)  return { label: "Scholar",  color: "#10b981", icon: "📗", next: 500 };
+  return              { label: "Beginner", color: "#6b7280", icon: "⭐", next: 100 };
 }
