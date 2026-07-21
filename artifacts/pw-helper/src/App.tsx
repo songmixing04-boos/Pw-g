@@ -82,7 +82,7 @@ export default function App() {
   const [selectedBatch, setSelectedBatch] = useState(DEFAULT_ENROLLED[0]);
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("All");
-  const [launching, setLaunching] = useState<{ url: string; name: string } | null>(null);
+  const [viewer, setViewer] = useState<{ name: string } | null>(null);
 
   if (!user) {
     return <AuthScreen onAuth={(u) => setUser(u)} />;
@@ -99,11 +99,8 @@ export default function App() {
     setEnrolled(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
 
-  function openViewer(url: string, name: string) {
-    setLaunching({ url, name });
-    setTimeout(() => {
-      window.location.href = url;
-    }, 1200);
+  function openViewer(_url: string, name: string) {
+    setViewer({ name });
   }
 
   const filteredBatches = batches.filter(b =>
@@ -111,13 +108,20 @@ export default function App() {
     b.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  /* ── Launch transition screen ──────────────────────── */
-  if (launching) {
+  /* ── Iframe viewer ──────────────────────── */
+  if (viewer) {
     return (
-      <div className="launch-screen">
-        <div className="launch-spinner" />
-        <div className="launch-name">{launching.name}</div>
-        <div className="launch-sub">Opening batch...</div>
+      <div className="iframe-shell">
+        <div className="iframe-topbar">
+          <button className="iframe-back-btn" onClick={() => setViewer(null)}>‹ Back</button>
+          <span className="iframe-title">{viewer.name}</span>
+        </div>
+        <iframe
+          className="iframe-content"
+          src="https://ankit.pwstudynetwork.workers.dev/pw/"
+          allow="fullscreen"
+          title={viewer.name}
+        />
       </div>
     );
   }
