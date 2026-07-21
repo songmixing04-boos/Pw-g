@@ -119,7 +119,8 @@ export default function App() {
         <iframe
           className="iframe-content"
           src="https://ankit.pwstudynetwork.workers.dev/pw/"
-          allow="fullscreen"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-read; clipboard-write"
+          referrerPolicy="no-referrer-when-downgrade"
           title={viewer.name}
         />
       </div>
