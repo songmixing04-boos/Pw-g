@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { batches, DEFAULT_ENROLLED } from "./batches";
 import { getCurrentUser, logout } from "./auth";
 import type { User } from "./auth";
@@ -27,52 +27,61 @@ function todayStr() {
   return new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-interface ClassItem {
-  teacher: string;
-  initials: string;
-  color: string;
-  photo: string;
+interface LiveClass {
+  id: string;
   subject: string;
   topic: string;
-  startH: number;
-  startM: number;
-  durationMin: number;
+  teacherName: string;
+  teacherInitials: string;
+  startIso: string;
+  endIso: string;
+  thumb: string;
 }
 
-function getClassStatus(startH: number, startM: number, durationMin: number): "UPCOMING" | "LIVE" | "COMPLETED" {
-  const now = new Date();
-  const cur = now.getHours() * 60 + now.getMinutes();
-  const start = startH * 60 + startM;
-  const end = start + durationMin;
-  if (cur >= start && cur < end) return "LIVE";
-  if (cur >= end) return "COMPLETED";
+function fmtIST(iso: string) {
+  if (!iso) return "";
+  try {
+    const d = new Date(new Date(iso).getTime() + (5 * 60 + 30) * 60000);
+    let h = d.getUTCHours(), m = d.getUTCMinutes();
+    const ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${String(m).padStart(2, "0")} ${ap}`;
+  } catch { return ""; }
+}
+
+function getLiveStatus(startIso: string, endIso: string): "UPCOMING" | "LIVE" | "COMPLETED" {
+  const now = Date.now();
+  const start = new Date(startIso).getTime();
+  const end = endIso ? new Date(endIso).getTime() : start + 90 * 60 * 1000;
+  if (now >= start && now < end) return "LIVE";
+  if (now >= end) return "COMPLETED";
   return "UPCOMING";
 }
 
-function fmtTime(h: number, m: number) {
-  const ampm = h >= 12 ? "PM" : "AM";
-  const hh = h % 12 || 12;
-  return `${hh}:${m.toString().padStart(2, "0")} ${ampm}`;
+function getInitials(name: string) {
+  return name.split(" ").filter(Boolean).map(w => w[0]).join("").toUpperCase().slice(0, 2) || "??";
 }
 
-const SCHEDULE: Record<string, ClassItem[]> = {
-  "698adaafee5f29171102c9ca": [
-    { teacher: "Vishnu Nagar Sir",      initials: "VN", color: "#1e3a5f", photo: "/teachers/vishnu-nagar.jpg", subject: "Physics",           topic: "इकाई तथा मापन 07 : DPP WILL BE PROVIDED SOON",    startH: 9,  startM: 0,  durationMin: 90 },
-    { teacher: "Sunil Kumar Yadav Sir", initials: "SK", color: "#1a3a2a", photo: "/teachers/sunil-yadav.jpg",  subject: "Zoology",            topic: "श्वसन और गैसों का विनिमय 02 : NO DPP",           startH: 11, startM: 0,  durationMin: 90 },
-    { teacher: "Harsh Tyagi Sir",       initials: "HT", color: "#3a1a1a", photo: "/teachers/harsh-tyagi.jpg",  subject: "Physical Chemistry", topic: "परमाणु की संरचना 13 : DPP WILL BE PROVIDED SOON", startH: 13, startM: 15, durationMin: 90 },
-  ],
-  "698ad3519549b300a5e1cc6a": [
-    { teacher: "Anand Mani Sir",   initials: "AM", color: "#1e3a5f", photo: "/teachers/vishnu-nagar.jpg", subject: "Physics",     topic: "Laws of Motion 05 : DPP WILL BE PROVIDED SOON", startH: 9,  startM: 0,  durationMin: 90 },
-    { teacher: "Sachin Yadav Sir", initials: "SY", color: "#1a2a3a", photo: "/teachers/sunil-yadav.jpg",  subject: "Mathematics", topic: "Quadratic Equations 03 : NO DPP",                startH: 11, startM: 0,  durationMin: 90 },
-  ],
-  "6779345c20fa0756e4a7fd08": [
-    { teacher: "Pankaj Sir",  initials: "PS", color: "#2a1a3a", photo: "/teachers/vishnu-nagar.jpg", subject: "Physics",   topic: "Kinematics 06 : DPP WILL BE PROVIDED SOON", startH: 10, startM: 0,  durationMin: 90 },
-    { teacher: "Ranveer Sir", initials: "RS", color: "#1a3a2a", photo: "/teachers/harsh-tyagi.jpg",  subject: "Chemistry", topic: "Chemical Bonding 04 : NO DPP",             startH: 12, startM: 0,  durationMin: 90 },
-  ],
-  "698ad35209494b495cfcc9c4": [
-    { teacher: "Alakh Pandey Sir", initials: "AP", color: "#1e3a5f", photo: "/teachers/alakh-pandey.jpg", subject: "Physics", topic: "Work, Energy & Power 02 : DPP AVAILABLE", startH: 9, startM: 30, durationMin: 90 },
-  ],
-};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSchedule(data: any[]): LiveClass[] {
+  return data
+    .filter(item => item.startTime)
+    .map(item => {
+      const teachers: { name: string }[] = item.teachers || [];
+      const teacherName = teachers.map(t => t.name).filter(Boolean).join(", ") || "PW Faculty";
+      return {
+        id: item._id || item.id || Math.random().toString(),
+        subject: item.subjectId?.name || item.subject || "",
+        topic: item.topic || item.videoDetails?.name || "",
+        teacherName,
+        teacherInitials: getInitials(teacherName),
+        startIso: item.startTime || "",
+        endIso: item.endTime || "",
+        thumb: item.videoDetails?.image || item.thumbnail || "",
+      };
+    })
+    .sort((a, b) => new Date(a.startIso).getTime() - new Date(b.startIso).getTime());
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(() => getCurrentUser());
@@ -83,6 +92,31 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [activeTag, setActiveTag] = useState("All");
   const [viewer, setViewer] = useState<{ name: string; url: string } | null>(null);
+  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [scheduleClasses, setScheduleClasses] = useState<LiveClass[]>([]);
+  const [scheduleError, setScheduleError] = useState("");
+
+  useEffect(() => {
+    if (!selectedBatch) return;
+    let cancelled = false;
+    setScheduleLoading(true);
+    setScheduleError("");
+    setScheduleClasses([]);
+    fetch(`https://learnbyakp.onrender.com/api/penpencil/v1/batches/${selectedBatch}/todays-schedule`)
+      .then(r => r.json())
+      .then(d => {
+        if (cancelled) return;
+        const items = parseSchedule(d?.data || []);
+        setScheduleClasses(items);
+        setScheduleLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setScheduleError("Schedule load nahi ho saka. Dobara try karein.");
+        setScheduleLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [selectedBatch]);
 
   if (!user) {
     return <AuthScreen onAuth={(u) => setUser(u)} />;
@@ -229,39 +263,49 @@ export default function App() {
                 <h3 className="section-heading">Today's Class</h3>
                 <span className="schedule-date-badge">{todayStr()}</span>
               </div>
-              {(() => {
-                const classes = selectedBatch ? SCHEDULE[selectedBatch] : [];
-                if (!classes || classes.length === 0) {
-                  return <div className="no-class-box">Classes not Scheduled yet</div>;
-                }
-                return (
-                  <div className="class-scroll">
-                    {classes.map((c, i) => {
-                      const status = getClassStatus(c.startH, c.startM, c.durationMin);
-                      const timeStr = fmtTime(c.startH, c.startM);
-                      return (
-                        <div key={i} className={`class-card${status === "LIVE" ? " class-card-live" : ""}`}>
-                          <div className="class-card-thumb" style={{ background: c.color }}>
-                            {status === "LIVE" && <div className="live-pulse-ring" />}
-                            <span className="class-initials">{c.initials}</span>
-                            <div className="class-teacher-bar">{c.teacher}</div>
-                          </div>
-                          <div className="class-card-body">
-                            <div className="class-meta-row">
-                              <span className={`status-badge status-${status.toLowerCase()}`}>
-                                {status === "LIVE" && <span className="live-dot" />}{status}
-                              </span>
-                              <span className="class-time">🕐 {timeStr}</span>
-                            </div>
-                            <div className="class-subject">{c.subject}</div>
-                            <div className="class-topic">{c.topic}</div>
-                          </div>
+              {scheduleLoading && (
+                <div className="no-class-box">⏳ Schedule load ho raha hai...</div>
+              )}
+              {scheduleError && !scheduleLoading && (
+                <div className="no-class-box" style={{ color: "#ef4444" }}>{scheduleError}</div>
+              )}
+              {!scheduleLoading && !scheduleError && scheduleClasses.length === 0 && (
+                <div className="no-class-box">Aaj koi class schedule nahi hai</div>
+              )}
+              {!scheduleLoading && scheduleClasses.length > 0 && (
+                <div className="class-scroll">
+                  {scheduleClasses.map(c => {
+                    const status = getLiveStatus(c.startIso, c.endIso);
+                    const timeStr = fmtIST(c.startIso);
+                    const thumbColors = ["#1e3a5f","#1a3a2a","#3a1a1a","#2a1a3a","#1a2a3a","#3a2a1a"];
+                    const colorIdx = c.teacherName.charCodeAt(0) % thumbColors.length;
+                    return (
+                      <div key={c.id} className={`class-card${status === "LIVE" ? " class-card-live" : ""}`}>
+                        <div className="class-card-thumb" style={{ background: c.thumb ? "transparent" : thumbColors[colorIdx], padding: 0, overflow: "hidden" }}>
+                          {c.thumb
+                            ? <img src={c.thumb} alt={c.subject} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+                            : <>
+                                {status === "LIVE" && <div className="live-pulse-ring" />}
+                                <span className="class-initials">{c.teacherInitials}</span>
+                              </>
+                          }
+                          <div className="class-teacher-bar">{c.teacherName}</div>
                         </div>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
+                        <div className="class-card-body">
+                          <div className="class-meta-row">
+                            <span className={`status-badge status-${status.toLowerCase()}`}>
+                              {status === "LIVE" && <span className="live-dot" />}{status}
+                            </span>
+                            <span className="class-time">🕐 {timeStr}</span>
+                          </div>
+                          {c.subject && <div className="class-subject">{c.subject}</div>}
+                          {c.topic && <div className="class-topic">{c.topic}</div>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="card community-card">
