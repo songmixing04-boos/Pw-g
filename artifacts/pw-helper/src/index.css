@@ -1165,3 +1165,59 @@ body {
   border: none;
   display: block;
 }
+
+/* ── Welcome Popup ─────────────────────────────────────── */
+.popup-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 99999;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+.popup-box {
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px 24px 24px;
+  max-width: 340px; width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.popup-logo { font-size: 3rem; line-height: 1; }
+.popup-title { font-size: 1.3rem; font-weight: 800; color: #0f172a; margin: 0; }
+.popup-msg { font-size: 0.88rem; color: #475569; line-height: 1.6; margin: 0; }
+.popup-dev { font-size: 0.68rem; color: #94a3b8; margin-top: 4px; }
+.popup-dev-name { font-size: 0.78rem; color: #334155; font-weight: 700; display: block; margin-top: 2px; }
+.popup-close-btn {
+  width: 100%; margin-top: 10px;
+  background: #0f172a; color: #fff;
+  border: none; border-radius: 12px;
+  padding: 14px; font-size: 1rem; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+  transition: background 0.15s;
+}
+.popup-close-btn:hover { background: #1e293b; }
+
+/* ── Dev credit in sidebar ─────────────────────────────── */
+.dev-credit {
+  margin-top: 10px;
+  font-size: 0.62rem;
+  color: #94a3b8;
+  text-align: center;
+  line-height: 1.5;
+}
+.dev-name { font-size: 0.72rem; color: #334155; font-weight: 700; }
+
+/* ── Batch select row + Go Batch btn ───────────────────── */
+.batch-select-row { display: flex; gap: 8px; align-items: center; }
+.batch-select-row .batch-select { flex: 1; }
+.go-batch-btn {
+  background: #0f172a; color: #fff;
+  border: none; border-radius: 8px;
+  padding: 8px 12px; font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; font-family: inherit; white-space: nowrap;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+.go-batch-btn:hover { background: #1e293b; }

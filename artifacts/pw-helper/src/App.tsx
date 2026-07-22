@@ -117,6 +117,7 @@ export default function App() {
   const watchStartRef = useRef<number | null>(null);
   const xpToastRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [xpToast, setXpToast] = useState("");
+  const [showWelcome, setShowWelcome] = useState(() => !localStorage.getItem("pwsn_welcome_shown"));
 
   /* Save enrolled when it changes */
   useEffect(() => {
@@ -221,6 +222,25 @@ export default function App() {
   return (
     <div className="app">
       {xpToast && <div className="xp-toast">{xpToast}</div>}
+
+      {/* Welcome Popup */}
+      {showWelcome && (
+        <div className="popup-overlay">
+          <div className="popup-box">
+            <div className="popup-logo">⚡</div>
+            <h2 className="popup-title">PW Study Network</h2>
+            <p className="popup-msg">
+              Sabhi PW batches ek jagah, bilkul free! 🎉<br />
+              Batch enroll karo, schedule dekho aur XP kamao! 🏆
+            </p>
+            <div className="popup-dev">Development by<br /><span className="popup-dev-name">🌺⃞⃪꯭𝓐𝓷𝓴𝓲𝓽 𝓒𝓱𝓪𝓾𝓭𝓱𝓪𝓻𝔂🦅</span></div>
+            <button className="popup-close-btn" onClick={() => { localStorage.setItem("pwsn_welcome_shown","1"); setShowWelcome(false); }}>
+              Shuru Karein →
+            </button>
+          </div>
+        </div>
+      )}
+
       {sidebarOpen && <div className="overlay" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}
@@ -230,7 +250,7 @@ export default function App() {
             <span className="brand-logo">⚡</span>
             <div>
               <div className="brand-title">PW Study Network</div>
-              <div className="brand-sub">The Indian Institute</div>
+              <div className="brand-sub">PW Study Network</div>
             </div>
           </div>
           <div className="sidebar-user" onClick={() => navigate("profile")}>
@@ -263,6 +283,7 @@ export default function App() {
           <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="sidebar-tg">
             📲 Join Community
           </a>
+          <div className="dev-credit">Development by<br /><span className="dev-name">🌺⃞⃪꯭𝓐𝓷𝓴𝓲𝓽 𝓒𝓱𝓪𝓾𝓭𝓱𝓪𝓻𝔂🦅</span></div>
         </div>
       </aside>
 
@@ -300,12 +321,19 @@ export default function App() {
           <div className="page-wrap">
             <div className="card">
               <label className="field-label">Enrolled Batch</label>
-              <select className="batch-select" value={selectedBatch} onChange={e => setSelectedBatch(e.target.value)}>
-                {enrolledBatches.length === 0
-                  ? <option value="">No batch enrolled</option>
-                  : enrolledBatches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)
-                }
-              </select>
+              <div className="batch-select-row">
+                <select className="batch-select" value={selectedBatch} onChange={e => setSelectedBatch(e.target.value)}>
+                  {enrolledBatches.length === 0
+                    ? <option value="">No batch enrolled</option>
+                    : enrolledBatches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)
+                  }
+                </select>
+                {selectedBatchObj && (
+                  <button className="go-batch-btn" onClick={() => openViewer(selectedBatchObj.url, selectedBatchObj.name)}>
+                    Go Batch →
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="card">
@@ -342,8 +370,14 @@ export default function App() {
                     return (
                       <div
                         key={c.id}
-                        className={`class-card${status === "LIVE" ? " class-card-live" : ""}${c.videoUrl ? " class-card-clickable" : ""}`}
-                        onClick={() => c.videoUrl && openViewer(c.videoUrl, c.topic || c.subject)}
+                        className={`class-card${status === "LIVE" ? " class-card-live" : ""} class-card-clickable`}
+                        onClick={() => {
+                          if (status === "UPCOMING") {
+                            showXpToast("⏳ Class abhi upcoming hai!");
+                            return;
+                          }
+                          if (c.videoUrl) openViewer(c.videoUrl, c.topic || c.subject);
+                        }}
                       >
                         <div className="class-card-thumb" style={{ background: c.thumb ? "transparent" : thumbColors[colorIdx], padding: 0, overflow: "hidden" }}>
                           {c.thumb
@@ -364,7 +398,9 @@ export default function App() {
                           </div>
                           {c.subject && <div className="class-subject">{c.subject}</div>}
                           {c.topic && <div className="class-topic">{c.topic}</div>}
-                          {c.videoUrl && <div className="class-play-hint">▶ Tap to watch lecture</div>}
+                          <div className="class-play-hint">
+                            {status === "UPCOMING" ? "⏳ Upcoming" : status === "LIVE" ? "🔴 Join Live" : "▶ Watch Recording"}
+                          </div>
                         </div>
                       </div>
                     );
@@ -607,15 +643,22 @@ export default function App() {
             <div className="card contact-card">
               <div className="contact-icon">📣</div>
               <div>
-                <div className="contact-label">Community Channel</div>
+                <div className="contact-label">Telegram Community</div>
                 <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="contact-link">PW Study Network Community</a>
               </div>
             </div>
             <div className="card contact-card">
-              <div className="contact-icon">📚</div>
+              <div className="contact-icon">💬</div>
               <div>
-                <div className="contact-label">Yakeen NEET Hindi Group</div>
-                <a href="https://t.me/YAKEEN_NEET_HINDI_D" target="_blank" rel="noreferrer" className="contact-link">@YAKEEN_NEET_HINDI_D</a>
+                <div className="contact-label">WhatsApp Channel</div>
+                <a href="https://whatsapp.com/channel/0029VbCbDOt0VycLRqoBz82x" target="_blank" rel="noreferrer" className="contact-link">Join WhatsApp Channel</a>
+              </div>
+            </div>
+            <div className="card contact-card">
+              <div className="contact-icon">📸</div>
+              <div>
+                <div className="contact-label">Instagram</div>
+                <a href="https://www.instagram.com/pw_study_network_official?igsh=MTkxMjAzOXVzMmtmeA==" target="_blank" rel="noreferrer" className="contact-link">@pw_study_network_official</a>
               </div>
             </div>
           </div>
