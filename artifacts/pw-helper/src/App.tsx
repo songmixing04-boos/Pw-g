@@ -233,6 +233,22 @@ export default function App() {
               Sabhi PW batches ek jagah, bilkul free! 🎉<br />
               Batch enroll karo, schedule dekho aur XP kamao! 🏆
             </p>
+
+            <div className="popup-socials">
+              <a href="https://t.me/+SvWSdC034SVkN2U1" target="_blank" rel="noreferrer" className="popup-social-btn popup-tg">
+                <span className="popup-social-icon">✈️</span>
+                <span>Telegram</span>
+              </a>
+              <a href="https://whatsapp.com/channel/0029VbCbDOt0VycLRqoBz82x" target="_blank" rel="noreferrer" className="popup-social-btn popup-wa">
+                <span className="popup-social-icon">💬</span>
+                <span>WhatsApp</span>
+              </a>
+              <a href="https://www.instagram.com/pw_study_network_official?igsh=MTkxMjAzOXVzMmtmeA==" target="_blank" rel="noreferrer" className="popup-social-btn popup-ig">
+                <span className="popup-social-icon">📸</span>
+                <span>Instagram</span>
+              </a>
+            </div>
+
             <div className="popup-dev">Development by<br /><span className="popup-dev-name">🌺⃞⃪꯭𝓐𝓷𝓴𝓲𝓽 𝓒𝓱𝓪𝓾𝓭𝓱𝓪𝓻𝔂🦅</span></div>
             <button className="popup-close-btn" onClick={() => { localStorage.setItem("pwsn_welcome_shown","1"); setShowWelcome(false); }}>
               Shuru Karein →

@@ -1189,6 +1189,32 @@ body {
 .popup-msg { font-size: 0.88rem; color: #475569; line-height: 1.6; margin: 0; }
 .popup-dev { font-size: 0.68rem; color: #94a3b8; margin-top: 4px; }
 .popup-dev-name { font-size: 0.78rem; color: #334155; font-weight: 700; display: block; margin-top: 2px; }
+/* Popup social links */
+.popup-socials {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+.popup-social-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+.popup-social-btn:hover { opacity: 0.82; }
+.popup-social-icon { font-size: 1.3rem; }
+.popup-tg { background: #e8f4fd; color: #0088cc; }
+.popup-wa { background: #e8f8ef; color: #128c7e; }
+.popup-ig { background: #fce8f3; color: #c13584; }
+
 .popup-close-btn {
   width: 100%; margin-top: 10px;
   background: #0f172a; color: #fff;
