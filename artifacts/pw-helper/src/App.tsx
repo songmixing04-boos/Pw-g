@@ -64,13 +64,17 @@ function getInitials(name: string) {
   return name.split(" ").filter(Boolean).map(w => w[0]).join("").toUpperCase().slice(0, 2) || "??";
 }
 
+interface TeacherInfo { name: string; photo: string; }
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parseSchedule(data: any[], batchId: string): LiveClass[] {
+function parseSchedule(data: any[], batchId: string, teacherMap: Record<string, TeacherInfo> = {}): LiveClass[] {
   return data
     .filter(item => item.startTime)
     .map(item => {
-      const teachers: { name: string }[] = item.teachers || [];
-      const teacherName = teachers.map(t => t.name).filter(Boolean).join(", ") || "PW Faculty";
+      const teacherIds: string[] = item.teachers || [];
+      const firstTeacher = teacherMap[teacherIds[0]] ?? null;
+      const teacherName = firstTeacher?.name || "PW Faculty";
+      const teacherPhoto = firstTeacher?.photo || "";
       const schId = item._id || item.id || "";
       const videoId = item.videoDetails?.id || schId;
       const subjectId = item.subjectId?._id || item.batchSubjectId || "";
@@ -87,11 +91,27 @@ function parseSchedule(data: any[], batchId: string): LiveClass[] {
         teacherInitials: getInitials(teacherName),
         startIso: item.startTime || "",
         endIso: item.endTime || "",
-        thumb: item.videoDetails?.image || item.thumbnail || "",
+        thumb: teacherPhoto || item.videoDetails?.image || item.thumbnail || item.previewImageUrl || "",
         videoUrl,
       };
     })
     .sort((a, b) => new Date(a.startIso).getTime() - new Date(b.startIso).getTime());
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function fetchTeacherMap(ids: string[]): Promise<Record<string, TeacherInfo>> {
+  if (!ids.length) return {};
+  const unique = [...new Set(ids)].join(",");
+  try {
+    const res = await fetch(`https://learnbyakp.onrender.com/api/penpencil/v1/users/get-user-details-list?userIds=${unique}`);
+    const json = await res.json();
+    const map: Record<string, TeacherInfo> = {};
+    for (const u of json.data || []) {
+      const photo = u.imageId ? (u.imageId.baseUrl + u.imageId.key) : "";
+      map[u._id] = { name: u.name || `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim(), photo };
+    }
+    return map;
+  } catch { return {}; }
 }
 
 export default function App() {
@@ -125,26 +145,39 @@ export default function App() {
     if (u) saveUserEnrolled(u.id, enrolled);
   }, [enrolled]);
 
-  /* Today's schedule fetch */
+  /* Today's schedule fetch + teacher photos */
   useEffect(() => {
     if (!selectedBatch) return;
     let cancelled = false;
     setScheduleLoading(true);
     setScheduleError("");
     setScheduleClasses([]);
-    fetch(`https://learnbyakp.onrender.com/api/penpencil/v1/batches/${selectedBatch}/todays-schedule`)
-      .then(r => r.json())
-      .then(d => {
+    (async () => {
+      try {
+        const res = await fetch(`https://learnbyakp.onrender.com/api/penpencil/v1/batches/${selectedBatch}/todays-schedule`);
+        const d = await res.json();
         if (cancelled) return;
-        const items = parseSchedule(d?.data || [], selectedBatch);
+        const rawItems: unknown[] = d?.data || [];
+        // collect all unique teacher IDs
+        const allIds: string[] = [];
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        for (const item of rawItems as any[]) {
+          for (const tid of item.teachers || []) {
+            if (typeof tid === "string") allIds.push(tid);
+          }
+        }
+        const teacherMap = await fetchTeacherMap(allIds);
+        if (cancelled) return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const items = parseSchedule(rawItems as any[], selectedBatch, teacherMap);
         setScheduleClasses(items);
         setScheduleLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (cancelled) return;
         setScheduleError("Schedule load nahi ho saka. Dobara try karein.");
         setScheduleLoading(false);
-      });
+      }
+    })();
     return () => { cancelled = true; };
   }, [selectedBatch]);
 
@@ -395,14 +428,24 @@ export default function App() {
                           if (c.videoUrl) openViewer(c.videoUrl, c.topic || c.subject);
                         }}
                       >
-                        <div className="class-card-thumb" style={{ background: c.thumb ? "transparent" : thumbColors[colorIdx], padding: 0, overflow: "hidden" }}>
-                          {c.thumb
-                            ? <img src={c.thumb} alt={c.subject} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
-                            : <>
-                                {status === "LIVE" && <div className="live-pulse-ring" />}
-                                <span className="class-initials">{c.teacherInitials}</span>
-                              </>
-                          }
+                        <div className="class-card-thumb" style={{ background: thumbColors[colorIdx], padding: 0, overflow: "hidden" }}>
+                          {c.thumb && (
+                            <img
+                              src={c.thumb}
+                              alt={c.teacherName}
+                              className="class-thumb-img"
+                              onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                            />
+                          )}
+                          {!c.thumb && (
+                            <>
+                              {status === "LIVE" && <div className="live-pulse-ring" />}
+                              <span className="class-initials">{c.teacherInitials}</span>
+                            </>
+                          )}
+                          <div className="class-lecture-badge">
+                            {status === "LIVE" ? "🔴 Live" : status === "COMPLETED" ? "📹 Recorded" : "📖 Lecture"}
+                          </div>
                           <div className="class-teacher-bar">{c.teacherName}</div>
                         </div>
                         <div className="class-card-body">
