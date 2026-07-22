@@ -51,7 +51,7 @@ export default function AuthScreen({ onAuth }: Props) {
     <div className="auth-screen">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="auth-logo">⚡</span>
+          <img src="/pw-logo.ico" alt="PW" className="auth-logo-img" />
           <div className="auth-brand-text">
             <div className="auth-brand-title">PW Study Network</div>
             <div className="auth-brand-sub">PW Study Network</div>

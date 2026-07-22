@@ -227,7 +227,7 @@ export default function App() {
       {showWelcome && (
         <div className="popup-overlay">
           <div className="popup-box">
-            <div className="popup-logo">⚡</div>
+            <img src="/pw-logo.ico" alt="PW" className="popup-logo-img" />
             <h2 className="popup-title">PW Study Network</h2>
             <p className="popup-msg">
               Sabhi PW batches ek jagah, bilkul free! 🎉<br />
@@ -247,7 +247,7 @@ export default function App() {
       <aside className={`sidebar${sidebarOpen ? " open" : ""}`}>
         <div className="sidebar-header">
           <div className="brand">
-            <span className="brand-logo">⚡</span>
+            <img src="/pw-logo.ico" alt="PW" className="brand-logo-img" />
             <div>
               <div className="brand-title">PW Study Network</div>
               <div className="brand-sub">PW Study Network</div>
